@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The paths of src/web/public/icon.svg, scaled so the bun stays inside the 66dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.172"
+        android:scaleY="0.172"
+        android:translateX="9.968"
+        android:translateY="9.968">
+        <path
+            android:fillColor="#e2502f"
+            android:pathData="M352 222L428 186L414 226L436 262L352 250z" />
+        <path
+            android:fillColor="#f5f6f1"
+            android:pathData="M108 306C108 206 178 158 230 142C236 112 276 112 282 142C334 158 404 206 404 306C404 366 340 384 256 384S108 366 108 306z" />
+        <path
+            android:pathData="M256 150V196M234 156Q206 172 192 198M278 156Q306 172 320 198"
+            android:strokeColor="#c3cfc4"
+            android:strokeLineCap="round"
+            android:strokeWidth="9" />
+        <group>
+            <clip-path android:pathData="M108 306C108 206 178 158 230 142C236 112 276 112 282 142C334 158 404 206 404 306C404 366 340 384 256 384S108 366 108 306z" />
+            <path
+                android:fillColor="#e2502f"
+                android:pathData="M90 212H422V258H90z" />
+        </group>
+        <path
+            android:fillColor="#173f30"
+            android:pathData="M170 284L232 304A32 32 0 0 1 170 284zM342 284L280 304A32 32 0 0 0 342 284z"
+            android:strokeColor="#173f30"
+            android:strokeLineJoin="round"
+            android:strokeWidth="10" />
+    </group>
+</vector>
