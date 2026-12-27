@@ -1,0 +1,29 @@
+name: Set up FVM
+description: Puts FVM 4.4.0 on the PATH, after checking the download's SHA-256.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64)
+            platform=linux-x64
+            sha256=52e9684c523306adeb46d2b81cd2a95a84cf5d0c60a3382c44784db28cc4645e
+            ;;
+          macOS-ARM64)
+            platform=macos-arm64
+            sha256=60da6ec968c0743720ccaca8bddd702285bebd645d19756f7b48b4dd9cfe3a9a
+            ;;
+          *)
+            echo "No FVM download is pinned for $RUNNER_OS $RUNNER_ARCH." >&2
+            exit 1
+            ;;
+        esac
+        archive="fvm-4.4.0-$platform.tar.gz"
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 3 -o "$archive" "https://github.com/leoafarias/fvm/releases/download/4.4.0/$archive"
+        echo "$sha256  $archive" | shasum -a 256 -c
+        mkdir fvm-dist
+        tar -xzf "$archive" -C fvm-dist
+        echo "$RUNNER_TEMP/fvm-dist/fvm" >> "$GITHUB_PATH"
