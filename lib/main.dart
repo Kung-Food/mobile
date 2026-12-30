@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
-
-import 'app.dart';
+import 'package:flutter/widgets.dart';
+import 'package:kung_food/app/app.dart';
+import 'package:kung_food/app/root_scope.dart';
 
 void main() {
-  runApp(const KungFoodApp());
+  runApp(createRootScope(child: const KungFoodApp()));
 }

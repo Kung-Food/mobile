@@ -4,7 +4,7 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Slice 1 of epic A: an app that starts on both phones and shows its name, with its checks, builds and licence permission. Not built: the rest.
+Slice 1 of epic A: an app that starts on both phones and shows its name, with its checks, builds and licence permission. [The architecture](architecture.md)'s rules, with the checks that hold them. Not built: the rest.
 
 ## What it is for
 
@@ -46,7 +46,7 @@ The server is already an OAuth server ([ADR 0080](https://github.com/Kung-Food/k
 7. **Lifetimes, for this client only:** access token 1 hour, refresh token 1 year from its last use.
 8. **A lost answer never signs a phone out.** Today a refresh token used again after 30 seconds ends the whole sign-in. A phone loses answers often: the signal drops, or iOS stops the app halfway. The slice settles how, without turning rotation off for other clients, and a test proves it: refresh, lose the answer, come back a day later, still signed in.
 9. **Each phone is listed** on `/account` with its name and when it signed in, and can be ended there. Signing in on a second phone must not end the first; today a new consent ends the earlier one of the same client.
-10. **Tokens are kept in the Keychain and the Android Keystore**, shared with the share sheet and widgets, never in the app's database or logs.
+10. **Tokens are kept in the Keychain and the Android Keystore**, never in the app's database or logs. The share sheet and widgets can read the access token; only the app has the refresh token and renews the sign-in ([architecture](architecture.md#signing-in-and-parts-outside-the-app)).
 
 ## Several servers
 
@@ -96,13 +96,15 @@ Today the web app and server ship together, so the API may change freely. A phon
 **iPhone.** A share extension in Swift, not Flutter: Flutter's own guide warns about the memory an extension gets. It takes a link, a Safari page, text, photos, PDF and Word.
 
 - From Safari it takes the page as the person sees it and sends it to `POST .../imports/pages`, as the bookmark does ([ADR 0100](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0100-importing-the-page-open-in-the-browser.md)). This works for a page behind a login, which the server cannot fetch.
-- It writes the item to the storage it shares with the app first, then tries to send it, then closes. What was not sent goes when the app next opens or iOS lets it run. Nothing shared is lost.
+- It writes the item to the storage it shares with the app first, then tries to send it if the access token is still valid, then closes. What was not sent goes when the app next opens or iOS lets it run. Nothing shared is lost.
 - It never opens the app: Apple documents no way for a share extension to do that.
 - Saving a shared item starts an import. The recipe is still checked and saved by a person in the app (hard rule 3).
 
 **Android.** The same sheet, as a small activity for the same kinds of item, with the same storage and sending. Pages arrive as links only.
 
 ## Engineering
+
+How the code is built (layers, data, Riverpod, tests): [architecture](architecture.md).
 
 - **One Flutter project**, this repository. `.fvmrc` pins an exact stable version. Every command is `fvm flutter` or `fvm dart`, in `checks.sh`, CI and docs. `.fvm/` is not committed.
 - **New Flutter rules to start on, not migrate to:** `material_ui` and `cupertino_ui` (the built-in libraries are deprecated from 3.50), Swift Package Manager (CocoaPods is being retired), the iOS scene lifecycle. A plugin that needs CocoaPods is not used. Lowest versions: iOS 17 and Android 10 unless a slice shows a reason.

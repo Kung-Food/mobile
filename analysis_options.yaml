@@ -1,5 +1,8 @@
 include: package:flutter_lints/flutter.yaml
 
+plugins:
+  riverpod_lint: 3.2.0
+
 analyzer:
   language:
     strict-casts: true
@@ -9,3 +12,15 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+
+linter:
+  rules:
+    - always_use_package_imports
+    - avoid_catches_without_on_clauses
+    - avoid_dynamic_calls
+    - cancel_subscriptions
+    - discarded_futures
+    - document_ignores
+    - only_throw_errors
+    - unawaited_futures
+    - unnecessary_ignore
