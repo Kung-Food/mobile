@@ -26,6 +26,8 @@ CI runs the last three on every pull request.
 5. No signing team, key or machine path is committed. Xcode writes `DEVELOPMENT_TEAM` back into `project.pbxproj` when you pick a team: take it out before you commit.
 6. A check exists once, in `checks.sh`. CI calls it.
 7. A file the server owns is never edited here ([Files from the server](doc/plan.md#files-from-the-server)).
+8. Only files on [the server's list](https://github.com/Kung-Food/kung-food/blob/main/LICENSE-APP-STORES.md) are copied or ported from there. A file that is not on it is added to it first.
+9. A package is added only if its licence, and those of the packages it brings, allow the app stores: MIT, BSD, Apache 2.0 and similar. One under the GPL, LGPL or AGPL is not used, unless it has its own permission for app stores.
 
 ## Changing the Flutter version
 
