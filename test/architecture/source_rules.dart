@@ -147,6 +147,7 @@ Iterable<String> _findForbiddenDirectives(
   String path,
   CompilationUnit unit,
 ) sync* {
+  if (path.startsWith('data/api/generated/')) return;
   final generatedPart = path.split('/').last.replaceFirst('.dart', '.g.dart');
   for (final directive in unit.directives) {
     if (directive is ExportDirective) {
@@ -211,6 +212,7 @@ Iterable<String> _findForbiddenCode(
     token.type != TokenType.EOF;
     token = token.next!
   ) {
+    if (token.type == TokenType.STRING) continue;
     final line = unit.lineInfo.getLocation(token.offset).lineNumber;
     if (folder == 'kitchen' && _isFloatingPoint(token)) {
       yield '$path:$line: ${token.lexeme} is or gives a floating point number. '
@@ -219,7 +221,8 @@ Iterable<String> _findForbiddenCode(
     if (folder != 'app' && _riverpodRoots.contains(token.lexeme)) {
       yield '$path:$line: ${token.lexeme} is only in lib/app.';
     }
-    if (token.lexeme == 'ignore' && token.previous?.lexeme == '.') {
+    if (token.lexeme == 'ignore' &&
+        const {'.', '?.', '..', '?..'}.contains(token.previous?.lexeme)) {
       yield '$path:$line: a future that fails is not ignored.';
     }
     if (_handWrittenProviders.contains(token.lexeme)) {
@@ -238,14 +241,18 @@ bool _isFloatingPoint(Token token) =>
 
 /// Finds `DateTime.now` and `DateTime.timestamp`, called or not, and the
 /// shorthands `.now()` and `.timestamp()`, which have no name before the dot.
+/// Finds `TimeOfDay.now` and Drift's two names for the time as well.
 bool _readsTheTime(Token token) {
+  if (const {'currentDate', 'currentDateAndTime'}.contains(token.lexeme)) {
+    return true;
+  }
   final name = token.next!;
   if (token.lexeme != '.' ||
       !const {'now', 'timestamp'}.contains(name.lexeme)) {
     return false;
   }
   final before = token.previous!;
-  if (before.lexeme == 'DateTime') return true;
+  if (const {'DateTime', 'TimeOfDay'}.contains(before.lexeme)) return true;
   final hasNameBefore =
       before.isIdentifier ||
       const {')', ']', '}', '!', '>', 'this', 'super'}.contains(before.lexeme);

@@ -110,6 +110,13 @@ void main() {
       'final DateTime today = .now();',
       'DateTime readToday() { return .timestamp(); }',
       'void tapSave() => save().ignore();',
+      'void tapSave() => pending?.ignore();',
+      'final saving = save()..ignore();',
+      'final today = TimeOfDay.now();',
+    ],
+    'data/database/shopping_items.dart': [
+      'final addedAt = dateTime().withDefault(currentDateAndTime);',
+      'final addedOn = dateTime().withDefault(currentDate);',
     ],
     'data/pantry/pantry_repository.dart': [
       'final pantry = Provider((ref) => 1);',
@@ -144,12 +151,18 @@ void main() {
       'kitchen/amount.dart',
       '/// Not a double: 1/2 is kept as a ratio.\n'
           "final half = '1/2 or 0.5';\n"
+          r"String write(BigInt n, BigInt d) => '$n/$d';"
+          '\n'
           'final whole = 7 ~/ 2;',
     ),
     'the time asked of our own clock, and a value named now': (
       'features/pantry/pantry_state.dart',
       'final today = ref.read(deviceClockProvider).now();\n'
           'final when = When.now;',
+    ),
+    'the exports and parts of the generated API client': (
+      'data/api/generated/client.dart',
+      "export 'recipe.dart';\npart 'client.freezed.dart';",
     ),
     'its own generated part': (
       'data/pantry/pantry_repository.dart',

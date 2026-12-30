@@ -21,7 +21,7 @@ A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. Th
 3. **T** A feature never imports another feature, only `features/shared/`.
 4. **T** Features import `package:flutter/widgets.dart`, not `material_ui`. A control that has no wrapper gets one in `ui/`.
 5. **T** The time is read only in `platform/`. A rule in `domain/` is given the time.
-6. **T** Nothing in `lib` exports another file, and a file's only part is its own generated one. Both hide where a name comes from.
+6. **T** Nothing in `lib` exports another file, and a file's only part is its own generated one. Both hide where a name comes from. The generated API client, in `data/api/generated/`, is left out of this.
 7. A screen opens another feature's screen through a callback in its constructor, such as `onOpenRecipe`. The route in `app/` gives it.
 
 ## Data
@@ -34,20 +34,21 @@ server ── sync ──▶ database ──▶ repository ──▶ provider �
 
 1. **A screen reads the database, never an answer.** A repository gives a stream from the database, sync writes the server's answers into it, and the screen follows. What needs a connection (Suggest, checking an import) is an action that returns its outcome and is not kept.
 2. **The copy holds only what the server said.** A change made offline is a row in the queue. What is shown is the copy with the waiting changes applied, by a pure function in `domain/`. So a read can never take back a waiting change, and dropping a refused one is deleting its row.
-3. **There is one queue**, for every kind of change. A change has its server, household, order, words that name it to a person, and an id made on the phone, so that sending it twice does no harm. No feature sends a queued change itself.
+3. **Each database has one queue**, for every kind of change. A change has its household, order, words that name it to a person, and an id made on the phone, so that sending it twice does no harm. No feature sends a queued change itself.
 4. **The queue has a line for each thing of a household**: its shopping list, its pantry, its cook log, its imports. A line is sent in order. One that has to wait does not hold up the others.
-5. **What an answer does to a line:**
+5. **What an answer does to a change:**
 
    | Answer | The change |
    |---|---|
-   | Success, or 404 for a thing that is already gone | leaves the queue |
-   | None, 408, 429, 5xx | stays, and the line waits |
-   | 401 | stays, and every line waits until the sign-in is renewed or the person signs in again |
-   | The server is too old or too new for the app | stays, and every line waits |
-   | Any other refusal | leaves the queue, and is named to the person |
+   | Success, or the thing it changes is already gone (`no-such-shopping-item` and its like, by name) | leaves the queue |
+   | A refusal of what the change says, from a list of problem types in `domain/` | leaves the queue, and is named to the person |
+   | None, 408, 429, 5xx | stays, and its line waits |
+   | 401, or the server is too old or too new for the app | stays, and every line of that database waits |
+   | Anything else: a suspended household, a full quota, a problem the app does not know | stays, its line waits, and the person is told why and may delete it |
 
+   So a change is lost only when the list says so or a person does. Something shared is never on the list: a person deletes it.
 6. **A change leaves the queue in the transaction that writes the server's answer to the copy.** If it left before, what the person did would vanish from the screen until the next read.
-7. **An answer is written in one transaction**, and an answer older than the copy is dropped.
+7. **An answer is written in one transaction.** One older than the copy is not written, and its change still leaves the queue, since the newer copy has it.
 8. A recipe draft is in a table of its own. It is not in the copy, and not in the queue: a person saves it.
 
 ## Kitchens kept apart
@@ -57,38 +58,38 @@ A kitchen is a household on a server. Each server and account has its own databa
 1. **A repository is given its database, client and household when it is made, and keeps them.** It never asks which kitchen is open. An answer that comes after a switch is then saved where it belongs.
 2. Only providers watch which kitchen is open, and switching makes new repositories.
 3. Every table of household data has the household in its key, and every query names it.
-4. **An action takes its `ref` and its repositories before its first `await`.** After one, `ref.read` gives the repository of the kitchen that is open by then, and the notifier's own `ref` may be a new one:
+4. **An action takes its repositories before its first `await`, and returns its outcome.** After an `await`, `ref.read` gives the repository of the kitchen that is open by then:
 
    ```dart
-   Future<void> checkItems(List<String> ids) async {
-     final ref = this.ref;
+   Future<CheckOutcome> checkItems(List<String> ids) async {
      final repository = ref.read(shoppingRepositoryProvider);
      for (final id in ids) {
        await repository.checkItem(id);
      }
-     if (!ref.mounted) return;
-     state = ...;
+     return const Checked();
    }
    ```
 
-5. Signing out closes the database, then deletes it. A database runs its first query before anything is given it, since one that was never opened can make its file again after the close. A write to a closed database is the one failure that is expected and dropped.
+   The screen follows the database, so an action rarely sets `state`. One that does takes `final ref = this.ref;` first and checks `ref.mounted` on that one: the notifier's own `ref` is a new one after a rebuild, and says it is mounted. What it would have set is then dropped, so nothing a person must see is only in `state`.
+5. Signing out warns when changes have not been sent, files in shared storage among them, and says how many. Then it closes the database and deletes it, with that account's files. A database runs its first query before anything is given it, since one that was never opened can make its file again after the close. A write to a closed database is the one failure that is expected and dropped.
 
 ## Signing in, and parts outside the app
 
 1. **Only the app renews the sign-in**, in one place, and requests that need it at the same moment wait for the same renewal. Work in the background, in another isolate or engine, does not renew it. Two renewals at once can end the sign-in.
 2. A share extension or widget may read the access token. The refresh token stays with the app.
 3. **The database is in the app's private folder**, never in storage shared with an extension: iOS ends an app that is suspended while it holds a lock on a shared database.
-4. **What a person shares or ticks there is always written first**, as one small file in shared storage, under another name and then renamed. It holds the server, the household and the id of the change.
-5. The extension may then send it, if the access token is still valid. It deletes the file only when the server has accepted it. The app moves the files that are left into the queue, with the same id, so an item sent twice is kept once.
+4. **What a person shares or ticks there is always written first**, as one small file in shared storage, under another name and then renamed. It holds the server, the account, the household, the time and the id of the change.
+5. **An extension sends only what was shared**, and only while the access token is valid. Imports may arrive in any order; a tick may not, so only the app sends one. The extension deletes the file when the server has accepted it.
+6. The app moves the files that are left into the queue of their account, oldest first: it writes the row, with the same id, and only then deletes the file. An item sent or moved twice is kept once, since the server knows its id.
 
 ## Riverpod
 
 1. **T** A provider is made with `@riverpod`. The legacy providers, mutations and Riverpod's own offline storage are not used.
 2. A provider reads. Something a person does is a method of a notifier, called from the tap, never from a `build` or `initState`.
-3. `ref.watch` in a `build`, `ref.read` in a callback, and never `ref.read` after an `await` ([Kitchens kept apart](#kitchens-kept-apart)).
+3. `ref.watch` in a `build`, `ref.read` in a callback, and never a `ref.read` after an `await` ([Kitchens kept apart](#kitchens-kept-apart)).
 4. Only providers, notifiers and widgets have a `ref`. Every other class is given what it needs in its constructor, so a test can make it without Riverpod.
 5. What one widget alone needs (typed text, an open row, an animation) is in its `State`, not in a provider.
-6. `keepAlive` is for what lives as long as the app or a kitchen: databases, sessions, the queue.
+6. `keepAlive` is for what lives as long as the app or a kitchen: databases, sessions, the queue. It does not keep a provider listening: one that nobody listens to has its own `ref.listen` paused. So `lib/app` listens to sync and the queue.
 7. **T** `ProviderScope` and `ProviderContainer` are only in `lib/app`. No provider is scoped to a part of the screen.
 8. A failed provider is not run again by itself (`lib/app/root_scope.dart`). Sync and the queue decide when to try again.
 

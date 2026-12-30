@@ -4,7 +4,7 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Slice 1 of epic A: an app that starts on both phones and shows its name, with its checks, builds and licence permission. [The architecture](architecture.md)'s rules, with the checks that hold them. Not built: the rest.
+Slice 1 of epic A: an app that starts on both phones and shows its name, with its checks, builds and licence permission. [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 
 ## What it is for
 
@@ -76,7 +76,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 | Cook mode, cook log | Yes | Yes |
 | A shared link, page, text, photo or file | | Kept and sent later |
 
-- **The rules are those of [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md)**: a copy and a queue in order; a change that cannot be sent waits; a refusal is dropped and named; a read never takes back a waiting change.
+- **The rules are in [the architecture](architecture.md#data)**: a copy and a queue in order; a change that cannot be sent waits; a refusal the app knows is dropped and named; a read never takes back a waiting change. They come from [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md) and differ from it where [ADR 0674](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0674-how-the-mobile-app-is-built.md) says.
 - **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries and imports need the same.
 - **Recipes need a way to ask what changed.** The list gives no version and a recipe is read one at a time, so a full copy is one request per recipe. New: `GET .../recipes/changes?since=<cursor>`, paged, with whole recipes and the ids that went. A recipe's answer also holds its last cook, food warnings and nutrition, which change without a new recipe version; those must move the cursor too.
 - **A draft remembers the version it was made from.** Saving uses the conflict answer the editor has today.
@@ -96,7 +96,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 **iPhone.** A share extension in Swift, not Flutter: Flutter's own guide warns about the memory an extension gets. It takes a link, a Safari page, text, photos, PDF and Word.
 
 - From Safari it takes the page as the person sees it and sends it to `POST .../imports/pages`, as the bookmark does ([ADR 0100](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0100-importing-the-page-open-in-the-browser.md)). This works for a page behind a login, which the server cannot fetch.
-- It writes the item to the storage it shares with the app first, then tries to send it if the access token is still valid, then closes. What was not sent goes when the app next opens or iOS lets it run. Nothing shared is lost.
+- It writes the item to the storage it shares with the app first, then tries to send it if the access token is still valid, then closes. What was not sent goes when the app next opens. Nothing shared is lost.
 - It never opens the app: Apple documents no way for a share extension to do that.
 - Saving a shared item starts an import. The recipe is still checked and saved by a person in the app (hard rule 3).
 

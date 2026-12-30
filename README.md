@@ -11,7 +11,7 @@ Install [FVM](https://fvm.app). Then `./checks.sh install`, and `fvm flutter run
 | Command | What it does |
 |---|---|
 | `./checks.sh install` | The pinned Flutter and the packages of `pubspec.lock` |
-| `./checks.sh check` | Format, analyze and tests, the architecture's rules among them. An analyzer message of any level fails it |
+| `./checks.sh check` | Format, analyze and tests, among them the architecture's rules marked T. An analyzer message of any level fails it |
 | `./checks.sh android` | Release app bundle. Needs a JDK and the Android SDK |
 | `./checks.sh ios` | Release iPhone app, unsigned. Needs a Mac with Xcode |
 
