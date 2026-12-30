@@ -1,6 +1,6 @@
 # Kung Food mobile
 
-The Flutter app for iPhone and Android, for [Kung Food](https://github.com/Kung-Food/kung-food), a household's recipes, meal plan, pantry and shopping list. Its design, what is built and what comes next: [the plan](doc/plan.md).
+The Flutter app for iPhone and Android, for [Kung Food](https://github.com/Kung-Food/kung-food), a household's recipes, meal plan, pantry and shopping list. Its design, what is built and what comes next: [the plan](doc/plan.md). How the code is built: [the architecture](doc/architecture.md).
 
 The server, the web app and the decisions behind both are in [Kung-Food/kung-food](https://github.com/Kung-Food/kung-food).
 
@@ -11,7 +11,7 @@ Install [FVM](https://fvm.app). Then `./checks.sh install`, and `fvm flutter run
 | Command | What it does |
 |---|---|
 | `./checks.sh install` | The pinned Flutter and the packages of `pubspec.lock` |
-| `./checks.sh check` | Format, analyze and tests. An analyzer message of any level fails it |
+| `./checks.sh check` | Format, analyze and tests, among them the architecture's rules marked T. An analyzer message of any level fails it |
 | `./checks.sh android` | Release app bundle. Needs a JDK and the Android SDK |
 | `./checks.sh ios` | Release iPhone app, unsigned. Needs a Mac with Xcode |
 
@@ -21,7 +21,7 @@ CI runs the last three on every pull request.
 
 1. Flutter and Dart run through FVM only (`fvm flutter`, `fvm dart`), never a `flutter` on the PATH.
 2. The id is `dev.kungfood.app` on both phones. It never changes.
-3. Import `material_ui`, never `package:flutter/material.dart`.
+3. Import `material_ui`, never `package:flutter/material.dart`, and only in `lib/ui` and `lib/app`.
 4. Plugins come through Swift Package Manager. A plugin that needs CocoaPods is not used.
 5. No signing team, key or machine path is committed. Xcode writes `DEVELOPMENT_TEAM` back into `project.pbxproj` when you pick a team: take it out before you commit.
 6. A check exists once, in `checks.sh`. CI calls it.

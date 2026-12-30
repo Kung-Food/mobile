@@ -4,7 +4,7 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Slice 1 of epic A: an app that starts on both phones and shows its name, with its checks, builds and licence permission. Not built: the rest.
+Slice 1 of epic A: an app that starts on both phones and shows its name, with its checks, builds and licence permission. [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 
 ## What it is for
 
@@ -46,7 +46,7 @@ The server is already an OAuth server ([ADR 0080](https://github.com/Kung-Food/k
 7. **Lifetimes, for this client only:** access token 1 hour, refresh token 1 year from its last use.
 8. **A lost answer never signs a phone out.** Today a refresh token used again after 30 seconds ends the whole sign-in. A phone loses answers often: the signal drops, or iOS stops the app halfway. The slice settles how, without turning rotation off for other clients, and a test proves it: refresh, lose the answer, come back a day later, still signed in.
 9. **Each phone is listed** on `/account` with its name and when it signed in, and can be ended there. Signing in on a second phone must not end the first; today a new consent ends the earlier one of the same client.
-10. **Tokens are kept in the Keychain and the Android Keystore**, shared with the share sheet and widgets, never in the app's database or logs.
+10. **Tokens are kept in the Keychain and the Android Keystore**, never in the app's database or logs. The share sheet and widgets can read the access token; only the app has the refresh token and renews the sign-in ([architecture](architecture.md#signing-in-and-parts-outside-the-app)).
 
 ## Several servers
 
@@ -76,8 +76,8 @@ Today the web app and server ship together, so the API may change freely. A phon
 | Cook mode, cook log | Yes | Yes |
 | A shared link, page, text, photo or file | | Kept and sent later |
 
-- **The rules are those of [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md)**: a copy and a queue in order; a change that cannot be sent waits; a refusal is dropped and named; a read never takes back a waiting change.
-- **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries and imports need the same.
+- **The rules are in [the architecture](architecture.md#data)**: a copy and a queue in order; a change that cannot be sent waits; a refusal the app knows is dropped and named; a read never takes back a waiting change. They come from [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md) and differ from it where [decision 0007](decisions/0007-how-the-app-is-built.md) says.
+- **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries, imports and new recipes need the same.
 - **Recipes need a way to ask what changed.** The list gives no version and a recipe is read one at a time, so a full copy is one request per recipe. New: `GET .../recipes/changes?since=<cursor>`, paged, with whole recipes and the ids that went. A recipe's answer also holds its last cook, food warnings and nutrition, which change without a new recipe version; those must move the cursor too.
 - **A draft remembers the version it was made from.** Saving uses the conflict answer the editor has today.
 - **Photos**: list size for every recipe, the large one once opened. WebP, since Flutter does not promise AVIF.
@@ -87,7 +87,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 
 - Colours, type and drawn covers come from the web app. The colours are generated from the server's `theme.css` into Dart, and a check fails when they differ, so there is one home for them.
 - The phone drawings in [doc/design](https://github.com/Kung-Food/kung-food/blob/main/doc/design/README.md) are the target for content and words. [Plan 12](https://github.com/Kung-Food/kung-food/blob/main/doc/plans/12-design-upgrade.md)'s rules hold, including what the owner rejected.
-- The phone's own: page transitions and swipe back, sheets, menus, swipe on a row, pull to refresh, date and time pickers, haptics, text size, share sheet. Each has one wrapper in `lib/ui`, as hard rule 9 asks of the web app.
+- The phone's own: page transitions and swipe back, sheets, menus, swipe on a row, pull to refresh, date and time pickers, haptics, text size, share sheet. Each has one wrapper in `lib/ui`, as hard rule 9 asks of the web app, or in `lib/platform` when it is a plugin.
 - Tabs: Tonight, Plan, Recipes, Shopping, Pantry. Cookbooks and menus are inside Recipes, and the kitchen switcher and settings are behind the round picture on Tonight.
 - Tablets get the phone layout with a widest width. A layout of their own is not planned.
 
@@ -96,7 +96,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 **iPhone.** A share extension in Swift, not Flutter: Flutter's own guide warns about the memory an extension gets. It takes a link, a Safari page, text, photos, PDF and Word.
 
 - From Safari it takes the page as the person sees it and sends it to `POST .../imports/pages`, as the bookmark does ([ADR 0100](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0100-importing-the-page-open-in-the-browser.md)). This works for a page behind a login, which the server cannot fetch.
-- It writes the item to the storage it shares with the app first, then tries to send it, then closes. What was not sent goes when the app next opens or iOS lets it run. Nothing shared is lost.
+- It writes the item to the storage it shares with the app first, then tries to send it if the access token is still valid, then closes. What was not sent goes when the app next opens. Nothing shared is lost.
 - It never opens the app: Apple documents no way for a share extension to do that.
 - Saving a shared item starts an import. The recipe is still checked and saved by a person in the app (hard rule 3).
 
@@ -104,12 +104,14 @@ Today the web app and server ship together, so the API may change freely. A phon
 
 ## Engineering
 
+How the code is built (layers, data, Riverpod, tests): [architecture](architecture.md).
+
 - **One Flutter project**, this repository. `.fvmrc` pins an exact stable version. Every command is `fvm flutter` or `fvm dart`, in `checks.sh`, CI and docs. `.fvm/` is not committed.
 - **New Flutter rules to start on, not migrate to:** `material_ui` and `cupertino_ui` (the built-in libraries are deprecated from 3.50), Swift Package Manager (CocoaPods is being retired), the iOS scene lifecycle. A plugin that needs CocoaPods is not used. Lowest versions: iOS 17 and Android 10 unless a slice shows a reason.
 - **A third Kitchen port.** Scaling and units must work offline, so `lib/kitchen` ports the engine to Dart and passes the shared golden fixtures. C# stays the authority (hard rule 8, which gains the word Dart).
 - **A generated client** from the server's `openapi.json`, committed and checked for staleness, as for the web app. The document is OpenAPI 3.2 with 85 `oneOf` and numbers typed as integer or string; most Dart generators claim 3.1 at most. The slice tries them on the real document first, `swagger_to_dart` being the one that claims 3.2. If none works, it feeds one a rewritten copy.
 - **Checks are in `checks.sh`**: `check` (format, analyze, tests, generated files up to date) and `android` on Linux, `ios` on macOS. CI runs all three on every pull request.
-- **Tests** ([hard rule 2](https://github.com/Kung-Food/kung-food/blob/main/CLAUDE.md#hard-rules)): golden fixtures for the maths; pure Dart tests for the queue and sync rules; widget tests on answers shaped by the API document; a few journeys on an emulator against the real system started by Aspire.
+- **Tests** ([hard rule 2](https://github.com/Kung-Food/kung-food/blob/main/CLAUDE.md#hard-rules)): golden fixtures for the maths; the queue and sync on a real database in memory; widget tests on answers shaped by the API document; a few journeys on an emulator against the real system started by Aspire.
 - **No push notifications.** They are sent with the app publisher's key, so every self-hosted server would have to send through a service run by the owner. Timers use notifications made on the phone.
 - **No analytics or crash service.**
 
@@ -152,7 +154,7 @@ One pull request each. A slice gets its own issue, with scenarios, when it start
 7. **Cookbooks.** Shelf, sections, add and move a recipe.
 8. **Tonight and the week.** See, place, move, skip, send to the list, Suggest.
 9. **Cook mode.** Steps, screen on, timers that ring when locked, "How was it?", "What is left?". **Server:** cook log entries safe to repeat.
-10. **Recipe editor.** New and edit, photo, drafts, the save conflict.
+10. **Recipe editor.** New and edit, photo, drafts, the save conflict. **Server:** new recipes safe to repeat.
 11. **Menus.** The list, dishes, and the timeline that ends at the serving time.
 12. **Journeys on an emulator** in CI: sign in, shop offline, cook, edit.
 
@@ -196,7 +198,7 @@ A first, in order, except that 3 and 4 can go beside 1 and 2. In B, 1 to 4 come 
 5. **In the shop.** Given no signal, when I tick three items and add one, then they show at once, and my partner's phone shows the same after I reconnect.
 6. **A recipe never opened.** Given I opened the app online yesterday, when I search with no signal for a recipe I never opened, then I can read it, scale it and cook it.
 7. **Share.** Given a recipe page in Safari, when I share it to Kung Food and tap Save, then I am back on the page, and the recipe waits in the app to be checked.
-8. **Share with no signal.** Given no signal, when I share a page, then it is kept, and imported once when the signal returns.
+8. **Share with no signal.** Given no signal, when I share a page, then it is kept, and imported once when I open the app with a signal.
 9. **Old server.** Given a server older than the app needs, when I add it, then the app says it needs an update and does not ask me to sign in.
 10. **Not for admins.** Given I am an instance admin, when the app's token is used on an admin endpoint, then it is refused.
 
