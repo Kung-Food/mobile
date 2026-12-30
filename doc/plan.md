@@ -77,7 +77,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 | A shared link, page, text, photo or file | | Kept and sent later |
 
 - **The rules are in [the architecture](architecture.md#data)**: a copy and a queue in order; a change that cannot be sent waits; a refusal the app knows is dropped and named; a read never takes back a waiting change. They come from [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md) and differ from it where [ADR 0674](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0674-how-the-mobile-app-is-built.md) says.
-- **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries and imports need the same.
+- **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries, imports and new recipes need the same.
 - **Recipes need a way to ask what changed.** The list gives no version and a recipe is read one at a time, so a full copy is one request per recipe. New: `GET .../recipes/changes?since=<cursor>`, paged, with whole recipes and the ids that went. A recipe's answer also holds its last cook, food warnings and nutrition, which change without a new recipe version; those must move the cursor too.
 - **A draft remembers the version it was made from.** Saving uses the conflict answer the editor has today.
 - **Photos**: list size for every recipe, the large one once opened. WebP, since Flutter does not promise AVIF.
@@ -87,7 +87,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 
 - Colours, type and drawn covers come from the web app. The colours are generated from the server's `theme.css` into Dart, and a check fails when they differ, so there is one home for them.
 - The phone drawings in [doc/design](https://github.com/Kung-Food/kung-food/blob/main/doc/design/README.md) are the target for content and words. [Plan 12](https://github.com/Kung-Food/kung-food/blob/main/doc/plans/12-design-upgrade.md)'s rules hold, including what the owner rejected.
-- The phone's own: page transitions and swipe back, sheets, menus, swipe on a row, pull to refresh, date and time pickers, haptics, text size, share sheet. Each has one wrapper in `lib/ui`, as hard rule 9 asks of the web app.
+- The phone's own: page transitions and swipe back, sheets, menus, swipe on a row, pull to refresh, date and time pickers, haptics, text size, share sheet. Each has one wrapper in `lib/ui`, as hard rule 9 asks of the web app, or in `lib/platform` when it is a plugin.
 - Tabs: Tonight, Plan, Recipes, Shopping, Pantry. Cookbooks and menus are inside Recipes, and the kitchen switcher and settings are behind the round picture on Tonight.
 - Tablets get the phone layout with a widest width. A layout of their own is not planned.
 
@@ -154,7 +154,7 @@ One pull request each. A slice gets its own issue, with scenarios, when it start
 7. **Cookbooks.** Shelf, sections, add and move a recipe.
 8. **Tonight and the week.** See, place, move, skip, send to the list, Suggest.
 9. **Cook mode.** Steps, screen on, timers that ring when locked, "How was it?", "What is left?". **Server:** cook log entries safe to repeat.
-10. **Recipe editor.** New and edit, photo, drafts, the save conflict.
+10. **Recipe editor.** New and edit, photo, drafts, the save conflict. **Server:** new recipes safe to repeat.
 11. **Menus.** The list, dishes, and the timeline that ends at the serving time.
 12. **Journeys on an emulator** in CI: sign in, shop offline, cook, edit.
 
@@ -198,7 +198,7 @@ A first, in order, except that 3 and 4 can go beside 1 and 2. In B, 1 to 4 come 
 5. **In the shop.** Given no signal, when I tick three items and add one, then they show at once, and my partner's phone shows the same after I reconnect.
 6. **A recipe never opened.** Given I opened the app online yesterday, when I search with no signal for a recipe I never opened, then I can read it, scale it and cook it.
 7. **Share.** Given a recipe page in Safari, when I share it to Kung Food and tap Save, then I am back on the page, and the recipe waits in the app to be checked.
-8. **Share with no signal.** Given no signal, when I share a page, then it is kept, and imported once when the signal returns.
+8. **Share with no signal.** Given no signal, when I share a page, then it is kept, and imported once when I open the app with a signal.
 9. **Old server.** Given a server older than the app needs, when I add it, then the app says it needs an update and does not ask me to sign in.
 10. **Not for admins.** Given I am an instance admin, when the app's token is used on an admin endpoint, then it is refused.
 

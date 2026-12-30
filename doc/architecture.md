@@ -34,19 +34,19 @@ server ── sync ──▶ database ──▶ repository ──▶ provider �
 
 1. **A screen reads the database, never an answer.** A repository gives a stream from the database, sync writes the server's answers into it, and the screen follows. What needs a connection (Suggest, checking an import) is an action that returns its outcome and is not kept.
 2. **The copy holds only what the server said.** A change made offline is a row in the queue. What is shown is the copy with the waiting changes applied, by a pure function in `domain/`. So a read can never take back a waiting change, and dropping a refused one is deleting its row.
-3. **Each database has one queue**, for every kind of change. A change has its household, order, words that name it to a person, and an id made on the phone, so that sending it twice does no harm. No feature sends a queued change itself.
+3. **Each database has one queue**, for every kind of change. A change has its household, order, words that name it to a person, and an id made on the phone, so that sending it twice does no harm. A request that makes something outside the queue, such as saving a new recipe, carries such an id too. No feature sends a queued change itself.
 4. **The queue has a line for each thing of a household**: its shopping list, its pantry, its cook log, its imports. A line is sent in order. One that has to wait does not hold up the others.
 5. **What an answer does to a change:**
 
    | Answer | The change |
    |---|---|
-   | Success, or the thing it changes is already gone (`no-such-shopping-item` and its like, by name) | leaves the queue |
-   | A refusal of what the change says, from a list of problem types in `domain/` | leaves the queue, and is named to the person |
+   | Success, or a tick, change or delete of a thing that the server says is gone (its own problem type, such as `no-such-shopping-item`) | leaves the queue |
+   | A refusal of what the change says, from a list of problem types in `domain/` | is no longer applied or sent, and stays as refused until the person has seen it |
    | None, 408, 429, 5xx | stays, and its line waits |
    | 401, or the server is too old or too new for the app | stays, and every line of that database waits |
-   | Anything else: a suspended household, a full quota, a problem the app does not know | stays, its line waits, and the person is told why and may delete it |
+   | Anything else: a suspended household, a full quota, a problem the app does not know | stays, and its line waits |
 
-   So a change is lost only when the list says so or a person does. Something shared is never on the list: a person deletes it.
+   A person can see what waits, why, and delete it. So a change is lost only when the list says so or a person does. A new thing (an item, a cook, an import) is never dropped because something it names is gone: that is a refusal to show. Something shared is never on the list.
 6. **A change leaves the queue in the transaction that writes the server's answer to the copy.** If it left before, what the person did would vanish from the screen until the next read.
 7. **An answer is written in one transaction.** One older than the copy is not written, and its change still leaves the queue, since the newer copy has it.
 8. A recipe draft is in a table of its own. It is not in the copy, and not in the queue: a person saves it.
@@ -56,31 +56,38 @@ server ── sync ──▶ database ──▶ repository ──▶ provider �
 A kitchen is a household on a server. Each server and account has its own database.
 
 1. **A repository is given its database, client and household when it is made, and keeps them.** It never asks which kitchen is open. An answer that comes after a switch is then saved where it belongs.
-2. Only providers watch which kitchen is open, and switching makes new repositories.
+2. **A provider of household data takes its kitchen as an argument**: `shoppingItemsProvider(kitchen)`. A screen is given its kitchen by its route. Only `app/` knows which kitchen is open. So a screen never shows the last kitchen's items while the new one's load, and an action goes to the kitchen it was shown for.
 3. Every table of household data has the household in its key, and every query names it.
-4. **An action takes its repositories before its first `await`, and returns its outcome.** After an `await`, `ref.read` gives the repository of the kitchen that is open by then:
+4. **An action takes its repositories before its first `await`, and returns its outcome.** After one the screen may be gone, and its `ref` then throws:
 
    ```dart
-   Future<CheckOutcome> checkItems(List<String> ids) async {
-     final repository = ref.read(shoppingRepositoryProvider);
-     for (final id in ids) {
-       await repository.checkItem(id);
+   @riverpod
+   class ShoppingItems extends _$ShoppingItems {
+     @override
+     Stream<List<ShoppingItem>> build(Kitchen kitchen) =>
+         ref.watch(shoppingRepositoryProvider(kitchen)).watchItems();
+
+     Future<CheckOutcome> checkItems(List<String> ids) async {
+       final repository = ref.read(shoppingRepositoryProvider(kitchen));
+       for (final id in ids) {
+         await repository.checkItem(id);
+       }
+       return const Checked();
      }
-     return const Checked();
    }
    ```
 
    The screen follows the database, so an action rarely sets `state`. One that does takes `final ref = this.ref;` first and checks `ref.mounted` on that one: the notifier's own `ref` is a new one after a rebuild, and says it is mounted. What it would have set is then dropped, so nothing a person must see is only in `state`.
-5. Signing out warns when changes have not been sent, files in shared storage among them, and says how many. Then it closes the database and deletes it, with that account's files. A database runs its first query before anything is given it, since one that was never opened can make its file again after the close. A write to a closed database is the one failure that is expected and dropped.
+5. Signing out warns when something would be lost, and says what: waiting changes, files in shared storage, recipe drafts. Then it closes the database and deletes it, with that account's files. A database runs its first query before anything is given it, since one that was never opened can make its file again after the close. A write to a closed database is the one failure that is expected and dropped.
 
 ## Signing in, and parts outside the app
 
-1. **Only the app renews the sign-in**, in one place, and requests that need it at the same moment wait for the same renewal. Work in the background, in another isolate or engine, does not renew it. Two renewals at once can end the sign-in.
+1. **Only the app renews the sign-in**, in one place, and requests that need it at the same moment wait for the same renewal. Work in the background, in another isolate or engine, does not renew it and does not send the queue. Two renewals at once can end the sign-in.
 2. A share extension or widget may read the access token. The refresh token stays with the app.
 3. **The database is in the app's private folder**, never in storage shared with an extension: iOS ends an app that is suspended while it holds a lock on a shared database.
-4. **What a person shares or ticks there is always written first**, as one small file in shared storage, under another name and then renamed. It holds the server, the account, the household, the time and the id of the change.
+4. **What a person shares or ticks there is always written first**, in shared storage, whole, under another name and then renamed: a file, or a folder when it has photos or documents. It holds the server, the account, the household, the time and the id of the change.
 5. **An extension sends only what was shared**, and only while the access token is valid. Imports may arrive in any order; a tick may not, so only the app sends one. The extension deletes the file when the server has accepted it.
-6. The app moves the files that are left into the queue of their account, oldest first: it writes the row, with the same id, and only then deletes the file. An item sent or moved twice is kept once, since the server knows its id.
+6. Each time the app comes to the front, before it takes any other change, it moves the files that are left into the queue of their account, oldest first: it writes the row, with the same id, and only then deletes the file. An item sent or moved twice is kept once, since the server knows its id.
 
 ## Riverpod
 

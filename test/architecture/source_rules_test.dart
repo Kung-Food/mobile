@@ -164,6 +164,10 @@ void main() {
       'data/api/generated/client.dart',
       "export 'recipe.dart';\npart 'client.freezed.dart';",
     ),
+    'a parameter named currentDate': (
+      'domain/item.dart',
+      'bool isOld(DateTime currentDate) => true;',
+    ),
     'its own generated part': (
       'data/pantry/pantry_repository.dart',
       "part 'pantry_repository.g.dart';",

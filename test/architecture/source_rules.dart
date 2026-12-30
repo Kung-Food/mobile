@@ -228,6 +228,10 @@ Iterable<String> _findForbiddenCode(
     if (_handWrittenProviders.contains(token.lexeme)) {
       yield '$path:$line: a provider is made with @riverpod.';
     }
+    if (path.startsWith('data/database/') &&
+        const {'currentDate', 'currentDateAndTime'}.contains(token.lexeme)) {
+      yield '$path:$line: the time is given to the database, not read by it.';
+    }
     if (folder != 'platform' && _readsTheTime(token)) {
       yield '$path:$line: the time is read only in lib/platform.';
     }
@@ -241,11 +245,8 @@ bool _isFloatingPoint(Token token) =>
 
 /// Finds `DateTime.now` and `DateTime.timestamp`, called or not, and the
 /// shorthands `.now()` and `.timestamp()`, which have no name before the dot.
-/// Finds `TimeOfDay.now` and Drift's two names for the time as well.
+/// Finds `TimeOfDay.now` as well.
 bool _readsTheTime(Token token) {
-  if (const {'currentDate', 'currentDateAndTime'}.contains(token.lexeme)) {
-    return true;
-  }
   final name = token.next!;
   if (token.lexeme != '.' ||
       !const {'now', 'timestamp'}.contains(name.lexeme)) {
