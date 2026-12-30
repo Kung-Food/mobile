@@ -6,7 +6,9 @@ on:
     branches: [main]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # On main every push runs to its end: a document pushed after code would
+  # otherwise cancel the only build of that code.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -22,8 +24,25 @@ jobs:
       - uses: ./.github/actions/setup-fvm
       - run: ./checks.sh check
 
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needs-build: ${{ steps.compare.outputs.needs-build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: compare
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: echo "needs-build=$(./checks.sh needs-build "$BASE")" >> "$GITHUB_OUTPUT"
+
   android:
     name: Android build
+    needs: changes
+    if: needs.changes.outputs.needs-build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -37,6 +56,8 @@ jobs:
 
   ios:
     name: iPhone build
+    needs: changes
+    if: needs.changes.outputs.needs-build == 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
