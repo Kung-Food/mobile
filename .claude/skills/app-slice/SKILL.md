@@ -15,9 +15,9 @@ A slice that needs a server change waits for that change to be merged and releas
 
 ## 2. Issue
 
-Read the epic, the plan's part for it, [the architecture](../../../doc/architecture.md) and the server ADRs it builds on. Settle the design: the rules, the numbers, the words on screen, what is left out, what happens with no signal and when the kitchen is switched halfway. Open an issue labelled `slice` and `mobile` with What, Given/When/Then scenarios and Not in this slice. Add it to project 1 of the Kung-Food organization, In Progress.
+Read the epic, the plan's part for it, [the architecture](../../../doc/architecture.md) and the decisions it builds on, here and in the server repository. Settle the design: the rules, the numbers, the words on screen, what is left out, what happens with no signal and when the kitchen is switched halfway. Open an issue labelled `slice` and `mobile` with What, Given/When/Then scenarios and Not in this slice. Add it to project 1 of the Kung-Food organization, In Progress.
 
-A new rule or a change to one is an ADR in `Kung-Food/kung-food`, `doc/decisions/`, with an issue and pull request there.
+A new rule or a change to one is a decision in [doc/decisions](../../../doc/decisions/README.md), in the same pull request. `Kung-Food/kung-food` gets an issue and a pull request only when the server or web app changes.
 
 ## 3. Build
 

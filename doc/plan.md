@@ -76,7 +76,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 | Cook mode, cook log | Yes | Yes |
 | A shared link, page, text, photo or file | | Kept and sent later |
 
-- **The rules are in [the architecture](architecture.md#data)**: a copy and a queue in order; a change that cannot be sent waits; a refusal the app knows is dropped and named; a read never takes back a waiting change. They come from [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md) and differ from it where [ADR 0674](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0674-how-the-mobile-app-is-built.md) says.
+- **The rules are in [the architecture](architecture.md#data)**: a copy and a queue in order; a change that cannot be sent waits; a refusal the app knows is dropped and named; a read never takes back a waiting change. They come from [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md) and differ from it where [decision 0007](decisions/0007-how-the-app-is-built.md) says.
 - **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries, imports and new recipes need the same.
 - **Recipes need a way to ask what changed.** The list gives no version and a recipe is read one at a time, so a full copy is one request per recipe. New: `GET .../recipes/changes?since=<cursor>`, paged, with whole recipes and the ids that went. A recipe's answer also holds its last cook, food warnings and nutrition, which change without a new recipe version; those must move the cursor too.
 - **A draft remembers the version it was made from.** Saving uses the conflict answer the editor has today.

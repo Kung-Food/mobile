@@ -1,6 +1,6 @@
 # Architecture
 
-How the app's code is built. Why: [ADR 0674](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0674-how-the-mobile-app-is-built.md). What the app does, and what is built: [the plan](plan.md).
+How the app's code is built. Why: [decision 0007](decisions/0007-how-the-app-is-built.md). What the app does, and what is built: [the plan](plan.md).
 
 A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. The others are held only by review. Drift, the API client, the queue and the sign-in are not built yet: the slice that first needs one builds it on these rules.
 
