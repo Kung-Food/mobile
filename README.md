@@ -15,7 +15,7 @@ Install [FVM](https://fvm.app). Then `./checks.sh install`, and `fvm flutter run
 | `./checks.sh android` | Release app bundle. Needs a JDK and the Android SDK |
 | `./checks.sh ios` | Release iPhone app, unsigned. Needs a Mac with Xcode |
 
-CI runs the last three on every pull request.
+CI runs the last three on every pull request, without the two builds when only documents changed. GitHub sometimes has no Mac for the iPhone build and gives up after 15 minutes. That job is then run again by itself, up to three times.
 
 ## Rules
 

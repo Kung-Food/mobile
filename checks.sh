@@ -31,8 +31,14 @@ case "${1:-}" in
     install
     fvm flutter build ios --release --no-codesign --no-pub
     ;;
+  needs-build)
+    # Without a list of changes, or with an empty one, the answer is true.
+    documents='^(doc/|\.claude/|LICENSE|[^/]*\.md$)'
+    changes=$(git diff --name-only --no-renames "${2:-}" HEAD) || changes=''
+    if [ -n "$changes" ] && ! grep -qvE "$documents" <<<"$changes"; then echo false; else echo true; fi
+    ;;
   *)
-    echo "Usage: ./checks.sh install | check | android | ios" >&2
+    echo "Usage: ./checks.sh install | check | android | ios | needs-build <commit>" >&2
     exit 2
     ;;
 esac
