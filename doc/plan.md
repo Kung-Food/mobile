@@ -125,7 +125,7 @@ The slice that first needs one of them builds this. None is needed yet.
 
 ## Licence
 
-The AGPL allows no further restrictions, and the App Store's terms add some. The owner may publish their own code there anyway; a contributor's code, or someone else's fork, could not be. This repository has an extra permission under section 7 of the AGPL: it may also be distributed through app stores, as long as its source stays available under the AGPL. The README says contributions come with that permission. The server and web app stay plain AGPL. No contributor agreement (CLA) is needed for this.
+The AGPL allows no further restrictions, and the App Store's terms add some. The owner may publish their own code there anyway; a contributor's code, or someone else's fork, could not be. This repository has an extra permission under section 7 of the AGPL: it may also be distributed through app stores, as long as its source stays available under the AGPL. The README says contributions come with that permission. The files the app takes from the server repository have [the same permission](https://github.com/Kung-Food/kung-food/blob/main/LICENSE-APP-STORES.md); the rest of the server and web app stays plain AGPL. The Kitchen engine is ported from the C# one, which is on that list, not from the web app's TypeScript port, which is not. No contributor agreement (CLA) is needed for this. Why: [ADR 0668](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0668-app-store-permission-for-shared-files.md).
 
 ## Epics and slices
 

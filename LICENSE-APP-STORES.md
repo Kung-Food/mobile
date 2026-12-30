@@ -1,6 +1,6 @@
 # Permission for app stores
 
-The files in this repository are part of Kung Food and are licensed under the [GNU Affero General Public License, version 3](LICENSE), with the additional permission below. The permission covers this repository only. The [server and web app](https://github.com/Kung-Food/kung-food) do not have it.
+The files in this repository are part of Kung Food and are licensed under the [GNU Affero General Public License, version 3](LICENSE), with the additional permission below. It covers every file here, those copied or ported from the [server repository](https://github.com/Kung-Food/kung-food) too. There, only [the files this app takes](https://github.com/Kung-Food/kung-food/blob/main/LICENSE-APP-STORES.md) have it.
 
 ## Additional permission under section 7 of the GNU AGPL, version 3
 
