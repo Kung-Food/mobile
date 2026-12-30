@@ -111,7 +111,7 @@ How the code is built (layers, data, Riverpod, tests): [architecture](architectu
 - **A third Kitchen port.** Scaling and units must work offline, so `lib/kitchen` ports the engine to Dart and passes the shared golden fixtures. C# stays the authority (hard rule 8, which gains the word Dart).
 - **A generated client** from the server's `openapi.json`, committed and checked for staleness, as for the web app. The document is OpenAPI 3.2 with 85 `oneOf` and numbers typed as integer or string; most Dart generators claim 3.1 at most. The slice tries them on the real document first, `swagger_to_dart` being the one that claims 3.2. If none works, it feeds one a rewritten copy.
 - **Checks are in `checks.sh`**: `check` (format, analyze, tests, generated files up to date) and `android` on Linux, `ios` on macOS. CI runs all three on every pull request.
-- **Tests** ([hard rule 2](https://github.com/Kung-Food/kung-food/blob/main/CLAUDE.md#hard-rules)): golden fixtures for the maths; pure Dart tests for the queue and sync rules; widget tests on answers shaped by the API document; a few journeys on an emulator against the real system started by Aspire.
+- **Tests** ([hard rule 2](https://github.com/Kung-Food/kung-food/blob/main/CLAUDE.md#hard-rules)): golden fixtures for the maths; the queue and sync on a real database in memory; widget tests on answers shaped by the API document; a few journeys on an emulator against the real system started by Aspire.
 - **No push notifications.** They are sent with the app publisher's key, so every self-hosted server would have to send through a service run by the owner. Timers use notifications made on the phone.
 - **No analytics or crash service.**
 

@@ -18,6 +18,7 @@ linter:
     - always_use_package_imports
     - avoid_catches_without_on_clauses
     - avoid_dynamic_calls
+    - avoid_void_async
     - cancel_subscriptions
     - discarded_futures
     - document_ignores

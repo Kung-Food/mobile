@@ -33,7 +33,7 @@ Flutter and its packages change faster than a model's memory. Look up an API in 
 
 Give the diff (`git add -N .`, then `git diff $(git merge-base origin/main HEAD)`) to a fresh sub-agent on the main model that neither built nor designed it. Leave out the builder's report. Its job is to refute each scenario, then to attack:
 
-- the rules of `doc/architecture.md` that no test checks
+- the rules of `doc/architecture.md` with no **T** or **L**: nothing else checks them
 - a kitchen switched, a sign-out or a lost signal in the middle of every `await`
 - a change sent twice, sent out of order, refused, or read over by an older answer
 - the app stopped by the phone halfway through a write

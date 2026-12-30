@@ -85,6 +85,12 @@ const _mainRule = FolderRule(
 /// Folders that only the rest of `lib/data` may import.
 const _insideData = ['data/api/', 'data/database/'];
 
+const _riverpodRoots = {
+  'ProviderContainer',
+  'ProviderScope',
+  'UncontrolledProviderScope',
+};
+
 const _handWrittenProviders = {
   'Provider',
   'FutureProvider',
@@ -123,15 +129,34 @@ List<String> _findBrokenRulesInFile(String path, String content) {
     for (final address in _readImportedAddresses(unit))
       if (_explainRefusal(path, folder, rule, address) case final reason?)
         '$path imports $address: $reason',
+    ..._findForbiddenDirectives(path, unit),
     ..._findForbiddenCode(path, folder, unit),
   ];
 }
 
 Iterable<String> _readImportedAddresses(CompilationUnit unit) sync* {
-  for (final directive in unit.directives.whereType<NamespaceDirective>()) {
+  for (final directive in unit.directives.whereType<ImportDirective>()) {
     yield directive.uri.stringValue ?? '';
     for (final configuration in directive.configurations) {
       yield configuration.uri.stringValue ?? '';
+    }
+  }
+}
+
+Iterable<String> _findForbiddenDirectives(
+  String path,
+  CompilationUnit unit,
+) sync* {
+  final generatedPart = path.split('/').last.replaceFirst('.dart', '.g.dart');
+  for (final directive in unit.directives) {
+    if (directive is ExportDirective) {
+      yield '$path exports ${directive.uri.stringValue}: '
+          'a file imports what it uses from where it is.';
+    }
+    if (directive is PartDirective &&
+        directive.uri.stringValue != generatedPart) {
+      yield '$path has the part ${directive.uri.stringValue}: '
+          'only its generated $generatedPart may be one.';
     }
   }
 }
@@ -191,8 +216,11 @@ Iterable<String> _findForbiddenCode(
       yield '$path:$line: ${token.lexeme} is or gives a floating point number. '
           'The Kitchen is exact.';
     }
-    if (folder != 'app' && token.lexeme == 'ProviderScope') {
-      yield '$path:$line: ProviderScope is only in lib/app.';
+    if (folder != 'app' && _riverpodRoots.contains(token.lexeme)) {
+      yield '$path:$line: ${token.lexeme} is only in lib/app.';
+    }
+    if (token.lexeme == 'ignore' && token.previous?.lexeme == '.') {
+      yield '$path:$line: a future that fails is not ignored.';
     }
     if (_handWrittenProviders.contains(token.lexeme)) {
       yield '$path:$line: a provider is made with @riverpod.';
@@ -205,10 +233,21 @@ Iterable<String> _findForbiddenCode(
 
 bool _isFloatingPoint(Token token) =>
     token.type == TokenType.DOUBLE ||
-    const {'double', 'num', 'toDouble', '/', '/='}.contains(token.lexeme);
+    const {'double', 'num', '/', '/='}.contains(token.lexeme) ||
+    token.lexeme.toLowerCase().endsWith('todouble');
 
-/// Finds `DateTime.now` and `DateTime.timestamp()`, also written as `.now()`.
-bool _readsTheTime(Token token) =>
-    token.lexeme == '.' &&
-    (token.next!.lexeme == 'now' ||
-        token.next!.lexeme == 'timestamp' && token.next!.next!.lexeme == '(');
+/// Finds `DateTime.now` and `DateTime.timestamp`, called or not, and the
+/// shorthands `.now()` and `.timestamp()`, which have no name before the dot.
+bool _readsTheTime(Token token) {
+  final name = token.next!;
+  if (token.lexeme != '.' ||
+      !const {'now', 'timestamp'}.contains(name.lexeme)) {
+    return false;
+  }
+  final before = token.previous!;
+  if (before.lexeme == 'DateTime') return true;
+  final hasNameBefore =
+      before.isIdentifier ||
+      const {')', ']', '}', '!', '>', 'this', 'super'}.contains(before.lexeme);
+  return !hasNameBefore && name.next!.lexeme == '(';
+}

@@ -42,10 +42,6 @@ void main() {
       "import 'package:kung_food/kitchen/amount.dart' "
           "if (dart.library.io) 'package:kung_food/data/pantry.dart';",
     ),
-    'a forbidden export': (
-      'domain/item.dart',
-      "export 'package:kung_food/data/pantry.dart';",
-    ),
     'data that imports a feature': (
       'data/pantry/pantry_repository.dart',
       "import 'package:kung_food/features/pantry/pantry_screen.dart';",
@@ -75,39 +71,61 @@ void main() {
       'features/pantry/pantry_state.dart',
       "import 'package:flutter_riverpod/experimental/persist.dart';",
     ),
+    'any export, since it hides where a name comes from': (
+      'ui/look.dart',
+      "export 'package:material_ui/material_ui.dart';",
+    ),
+    'a part that is not generated': (
+      'features/pantry/pantry_screen.dart',
+      "part '../shopping/shopping_list.dart';",
+    ),
     'a folder no rule names': ('helpers/dates.dart', ''),
     'a file beside main.dart': ('dates.dart', ''),
     'a file in features outside a feature': ('features/dates.dart', ''),
-    'a double in the Kitchen': ('kitchen/amount.dart', 'double? total;'),
-    'a decimal literal in the Kitchen': (
-      'kitchen/amount.dart',
-      'final half = 0.5;',
-    ),
-    'a division in the Kitchen': (
-      'kitchen/amount.dart',
-      'final half = BigInt.one / BigInt.two;',
-    ),
-    'a ProviderScope in a feature': (
-      'features/pantry/pantry_screen.dart',
-      'final scope = ProviderScope(child: child);',
-    ),
-    'a provider written by hand': (
-      'data/pantry/pantry_repository.dart',
-      'final pantry = StreamProvider.autoDispose((ref) => const Stream.empty());',
-    ),
-    'the time read in a feature': (
-      'features/pantry/pantry_state.dart',
-      'final today = DateTime.now();',
-    ),
-    'the time read by a shorthand': (
-      'domain/item.dart',
-      'final DateTime today = .now();',
-    ),
   };
   for (final MapEntry(key: name, value: (path, content)) in refused.entries) {
     test('refuses $name', () {
       expect(findBrokenRules({path: content}), [startsWith(path)]);
     });
+  }
+
+  const refusedCode = {
+    'kitchen/amount.dart': [
+      'double? total;',
+      'num? total;',
+      'final half = 0.5;',
+      'final half = BigInt.one / BigInt.two;',
+      'void halve(dynamic total) => total /= 2;',
+      'final total = BigInt.one.toDouble();',
+      'final total = 1.roundToDouble();',
+    ],
+    'features/pantry/pantry_screen.dart': [
+      'final scope = ProviderScope(child: child);',
+      'final scope = UncontrolledProviderScope(container: container);',
+      'final container = ProviderContainer();',
+      'final today = DateTime.now();',
+      'final readToday = DateTime.now;',
+      'final today = DateTime.timestamp();',
+      'final readToday = DateTime.timestamp;',
+      'final DateTime today = .now();',
+      'DateTime readToday() { return .timestamp(); }',
+      'void tapSave() => save().ignore();',
+    ],
+    'data/pantry/pantry_repository.dart': [
+      'final pantry = Provider((ref) => 1);',
+      'final pantry = FutureProvider((ref) async => 1);',
+      'final pantry = StreamProvider.autoDispose((ref) => stream);',
+      'final pantry = NotifierProvider(Pantry.new);',
+      'final pantry = AsyncNotifierProvider(Pantry.new);',
+      'final pantry = StreamNotifierProvider(Pantry.new);',
+    ],
+  };
+  for (final MapEntry(key: path, value: codes) in refusedCode.entries) {
+    for (final code in codes) {
+      test('refuses `$code` in $path', () {
+        expect(findBrokenRules({path: code}), [startsWith('$path:1: ')]);
+      });
+    }
   }
 
   const allowed = {
@@ -127,6 +145,15 @@ void main() {
       '/// Not a double: 1/2 is kept as a ratio.\n'
           "final half = '1/2 or 0.5';\n"
           'final whole = 7 ~/ 2;',
+    ),
+    'the time asked of our own clock, and a value named now': (
+      'features/pantry/pantry_state.dart',
+      'final today = ref.read(deviceClockProvider).now();\n'
+          'final when = When.now;',
+    ),
+    'its own generated part': (
+      'data/pantry/pantry_repository.dart',
+      "part 'pantry_repository.g.dart';",
     ),
     'the time read in platform': (
       'platform/device_clock.dart',

@@ -21,7 +21,7 @@ CI runs the last three on every pull request.
 
 1. Flutter and Dart run through FVM only (`fvm flutter`, `fvm dart`), never a `flutter` on the PATH.
 2. The id is `dev.kungfood.app` on both phones. It never changes.
-3. Import `material_ui`, never `package:flutter/material.dart`.
+3. Import `material_ui`, never `package:flutter/material.dart`, and only in `lib/ui` and `lib/app`.
 4. Plugins come through Swift Package Manager. A plugin that needs CocoaPods is not used.
 5. No signing team, key or machine path is committed. Xcode writes `DEVELOPMENT_TEAM` back into `project.pbxproj` when you pick a team: take it out before you commit.
 6. A check exists once, in `checks.sh`. CI calls it.
