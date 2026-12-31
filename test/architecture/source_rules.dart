@@ -32,6 +32,13 @@ const _flutterForLook = {
   'package:flutter/widgets.dart',
   'package:material_ui/material_ui.dart',
 };
+
+/// Packages that only the shared widgets use.
+const _packagesOfLook = {
+  'package:lucide_icons_flutter/lucide_icons.dart',
+  'package:path_parsing/path_parsing.dart',
+  'package:unorm_dart/unorm_dart.dart',
+};
 const _riverpod = {
   'package:flutter_riverpod/flutter_riverpod.dart',
   'package:riverpod_annotation/riverpod_annotation.dart',
@@ -62,7 +69,7 @@ const folderRules = {
     },
   ),
   'ui': FolderRule(
-    packages: _flutterForLook,
+    packages: {..._flutterForLook, ..._packagesOfLook},
     dartLibraries: {'dart:async', 'dart:math', 'dart:ui'},
   ),
   'features': FolderRule(

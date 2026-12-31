@@ -1,0 +1,326 @@
+import 'package:flutter/widgets.dart';
+import 'package:kung_food/ui/app_button.dart';
+import 'package:kung_food/ui/app_button_variant.dart';
+import 'package:kung_food/ui/app_icon.dart';
+import 'package:kung_food/ui/app_icon_button.dart';
+import 'package:kung_food/ui/app_look.dart';
+import 'package:kung_food/ui/app_page.dart';
+import 'package:kung_food/ui/app_row.dart';
+import 'package:kung_food/ui/app_sheet.dart';
+import 'package:kung_food/ui/app_text.dart';
+import 'package:kung_food/ui/app_toasts.dart';
+import 'package:kung_food/ui/cover/app_cover.dart';
+
+/// All the shared controls on one page, to look at and try.
+class GalleryScreen extends StatelessWidget {
+  const GalleryScreen({super.key});
+
+  static const _coverTitles = [
+    'Lemon tart',
+    'Mushroom risotto',
+    'Fish cakes',
+    'Tomato soup',
+    'Rye loaf',
+    'Almond cake',
+    'Chicken traybake',
+    'Beef skewers',
+    'Spinach salad',
+    'Tomato pasta',
+    'Egg fried rice',
+    'Roast carrots',
+    'Iced tea',
+    'Friday surprise',
+    'Sunday supper',
+  ];
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+    title: 'Gallery',
+    children: [
+      ..._buildType(context),
+      ..._buildColours(context),
+      ..._buildButtons(context),
+      ..._buildRows(context),
+      ..._buildSheet(context),
+      ..._buildToasts(context),
+      ..._buildCovers(context),
+    ],
+  );
+
+  /// Builds the heading of a section.
+  Widget _buildHeading(BuildContext context, String words) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 8),
+    child: Semantics(
+      header: true,
+      child: Text(words, style: AppText.read(context).section),
+    ),
+  );
+
+  /// Builds one line of each text style.
+  List<Widget> _buildType(BuildContext context) {
+    final text = AppText.read(context);
+    return [
+      _buildHeading(context, 'Type'),
+      Text('Title', style: text.title),
+      Text('Section', style: text.section),
+      Text('Sheet title', style: text.sheetTitle),
+      Text('Body', style: text.body),
+      Text('Strong body', style: text.strongBody),
+      Text('Small muted', style: text.muted),
+    ];
+  }
+
+  /// Builds a swatch with its name for each colour.
+  List<Widget> _buildColours(BuildContext context) {
+    final colors = AppLook.readColors(context);
+    return [
+      _buildHeading(context, 'Colours'),
+      for (final MapEntry(key: name, value: color)
+          in colors.listByName().entries)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          // With large text the name goes under its swatch.
+          child: Wrap(
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color,
+                  border: Border.all(color: colors.lineStrong),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const SizedBox(width: 40, height: 24),
+              ),
+              Text(name, style: AppText.read(context).body),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  /// Builds each kind of button, with slow and failing work among them.
+  List<Widget> _buildButtons(BuildContext context) {
+    Future<void> doNothing() async {}
+    return [
+      _buildHeading(context, 'Buttons'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          AppButton(label: 'Primary', onTap: doNothing),
+          AppButton(
+            label: 'Secondary',
+            variant: AppButtonVariant.secondary,
+            onTap: doNothing,
+          ),
+          AppButton(
+            label: 'Quiet',
+            variant: AppButtonVariant.quiet,
+            onTap: doNothing,
+          ),
+          AppButton(
+            label: 'Danger',
+            variant: AppButtonVariant.danger,
+            onTap: doNothing,
+          ),
+          AppButton(
+            label: 'Start cooking',
+            variant: AppButtonVariant.cook,
+            icon: AppIcon.tonight,
+            onTap: doNothing,
+          ),
+          AppButton(
+            label: 'Takes 2 seconds',
+            onTap: () => Future<void>.delayed(const Duration(seconds: 2)),
+          ),
+          AppButton(
+            label: 'Fails',
+            onTap: () async => throw StateError('This button always fails.'),
+          ),
+          const AppButton(label: 'Disabled', onTap: null),
+          AppButton(label: 'With icon', icon: AppIcon.add, onTap: doNothing),
+          AppIconButton(icon: AppIcon.add, label: 'Add', onTap: doNothing),
+        ],
+      ),
+    ];
+  }
+
+  /// Builds rows of foods with a cover before each.
+  List<Widget> _buildRows(BuildContext context) => [
+    _buildHeading(context, 'Rows'),
+    for (final (title, subtitle) in const [
+      ('Lemon curd', 'Fridge'),
+      ('Rye loaf', 'Cupboard'),
+      ('Spinach', 'Freezer'),
+    ])
+      AppRow(
+        title: title,
+        subtitle: subtitle,
+        leading: _buildSmallCover(title),
+        onOpen: () => AppToasts.of(context).say(title),
+      ),
+  ];
+
+  /// Builds a cover as small as a row has it.
+  Widget _buildSmallCover(String title) => ClipRRect(
+    borderRadius: BorderRadius.circular(8),
+    child: SizedBox(width: 56, height: 42, child: AppCover(title: title)),
+  );
+
+  /// Builds the button that opens a long sheet.
+  List<Widget> _buildSheet(BuildContext context) => [
+    _buildHeading(context, 'Sheet'),
+    AppButton(
+      label: 'Open a long sheet',
+      variant: AppButtonVariant.secondary,
+      onTap: () async => _openLongSheet(context),
+    ),
+  ];
+
+  /// Opens a sheet that has to scroll, with a field and a foot.
+  void _openLongSheet(BuildContext context) => openAppSheet(
+    context,
+    title: 'Plain yogurt',
+    description: 'Use by tomorrow',
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _NoteField(),
+        const SizedBox(height: 12),
+        for (var shelf = 1; shelf <= 20; shelf++) AppRow(title: 'Shelf $shelf'),
+      ],
+    ),
+    foot: (context) => AppButton(
+      label: 'Done',
+      fullWidth: true,
+      onTap: () => Navigator.of(context).maybePop(),
+    ),
+  );
+
+  /// Builds a button for each way a message is shown.
+  List<Widget> _buildToasts(BuildContext context) {
+    AppButton buildToastButton(String label, void Function(AppToasts) show) =>
+        AppButton(
+          label: label,
+          variant: AppButtonVariant.secondary,
+          onTap: () async => show(AppToasts.of(context)),
+        );
+    return [
+      _buildHeading(context, 'Toasts'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          buildToastButton('Say something', (toasts) => toasts.say('Saved.')),
+          buildToastButton('Fail', (toasts) => toasts.fail('Not saved.')),
+          buildToastButton(
+            'Offer undo',
+            (toasts) => toasts.offerUndo('Removed rice.', () async => null),
+          ),
+          buildToastButton(
+            'Undo that fails',
+            (toasts) => toasts.offerUndo(
+              'Removed flour.',
+              () async => 'Flour is already back on the list.',
+            ),
+          ),
+          AppButton(
+            label: 'Say over a sheet',
+            variant: AppButtonVariant.secondary,
+            onTap: () async => openAppSheet(
+              context,
+              title: 'A sheet',
+              builder: (context) => AppButton(
+                label: 'Say something',
+                onTap: () async => AppToasts.of(context).say('Saved.'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  /// Builds every drawing of a cover with its title.
+  List<Widget> _buildCovers(BuildContext context) {
+    final isLarge = MediaQuery.textScalerOf(context).scale(10) >= 15;
+    final width = isLarge ? double.infinity : 140.0;
+    return [
+      _buildHeading(context, 'Covers'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 12,
+        children: [
+          for (final title in _coverTitles)
+            SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: AppCover(title: title),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(title, style: AppText.read(context).muted),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+}
+
+/// A field to type in, so the gallery's sheet can be tried with a keyboard.
+class _NoteField extends StatefulWidget {
+  const _NoteField();
+
+  @override
+  State<_NoteField> createState() => _NoteFieldState();
+}
+
+class _NoteFieldState extends State<_NoteField> {
+  final TextEditingController _text = TextEditingController();
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppLook.readColors(context);
+    return MergeSemantics(
+      child: Semantics(
+        label: 'Note',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _focus.requestFocus,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.lineStrong),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: EditableText(
+              controller: _text,
+              focusNode: _focus,
+              style: AppText.read(context).body,
+              cursorColor: colors.link,
+              backgroundCursorColor: colors.muted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

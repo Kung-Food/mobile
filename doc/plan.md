@@ -4,7 +4,7 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Slice 1 of epic A: an app that starts on both phones and shows its name, with its checks, builds and licence permission. [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
+Slices 1 and 2 of epic A: an app that starts on both phones, with its checks, builds and licence permission; the look, the five tabs with an empty screen each, and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have. [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 
 ## What it is for
 
@@ -88,7 +88,7 @@ Today the web app and server ship together, so the API may change freely. A phon
 - Colours, type and drawn covers come from the web app. The colours are generated from the server's `theme.css` into Dart, and a check fails when they differ, so there is one home for them.
 - The phone drawings in [doc/design](https://github.com/Kung-Food/kung-food/blob/main/doc/design/README.md) are the target for content and words. [Plan 12](https://github.com/Kung-Food/kung-food/blob/main/doc/plans/12-design-upgrade.md)'s rules hold, including what the owner rejected.
 - The phone's own: page transitions and swipe back, sheets, menus, swipe on a row, pull to refresh, date and time pickers, haptics, text size, share sheet. Each has one wrapper in `lib/ui`, as hard rule 9 asks of the web app, or in `lib/platform` when it is a plugin.
-- Tabs: Tonight, Plan, Recipes, Shopping, Pantry. Cookbooks and menus are inside Recipes, and the kitchen switcher and settings are behind the round picture on Tonight.
+- Tabs, in the web app's order: Tonight, Recipes, Plan, Pantry, Shopping. Why, and which controls are ours: [decision 0011](decisions/0011-the-look-and-the-shell.md). Cookbooks and menus are inside Recipes, and the kitchen switcher and settings are behind the round picture on Tonight.
 - Tablets get the phone layout with a widest width. A layout of their own is not planned.
 
 ## Sharing
@@ -117,13 +117,11 @@ How the code is built (layers, data, Riverpod, tests): [architecture](architectu
 
 ### Files from the server
 
-The app will need three files the server repository owns: the API document (`src/web/openapi.json`), the colours (`theme.css`) and the Kitchen's golden fixtures.
+`server_files/` holds copies of files the server repository owns, under the paths they have there: the colours (`theme.css`), and the drawn covers with their examples. The API document (`src/web/openapi.json`) and the Kitchen's golden fixtures come with the slices that need them.
 
-1. Each is a copy committed here, taken from one server release, whose tag is written beside the copies.
-2. A check in `checks.sh` fails when a copy differs from that release.
-3. Moving to a newer release is a pull request of its own: change the tag, copy again, fix what breaks.
-
-The slice that first needs one of them builds this. None is needed yet.
+1. All are from one server release, whose tag is in `server_files/RELEASE`.
+2. `checks.sh check` downloads that release's files and fails when a copy differs.
+3. Moving to a newer release is a pull request of its own: `./checks.sh copy-server-files <tag>`, `./checks.sh generate`, fix what breaks.
 
 ## Licence
 
@@ -205,5 +203,5 @@ A first, in order, except that 3 and 4 can go beside 1 and 2. In B, 1 to 4 come 
 ## Open questions
 
 1. Does Google sign-in on a server's page bring Apple's rule 4.8 (another private way to sign in) to the app? A passkey may satisfy it. Ask in E1; the demo server can leave Google off.
-2. Does `cupertino_ui` follow the current iOS look closely enough for bars and sheets? Look in A2, on a real phone.
+2. Does `cupertino_ui` follow the current iOS look closely enough for date pickers and menus? Bars and sheets are our own. Look in the first slice that needs one, on a real phone.
 3. How much space does a large household take on the phone? Measure in B3 with the generated household ([ADR 0192](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0192-a-large-household-generated-on-request.md)).

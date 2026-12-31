@@ -1,0 +1,23 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/walk_app.dart';
+
+// The app's fonts are not loaded here. The contrast is read from the pixels,
+// and thin letters are paler on Linux; the test font draws solid blocks.
+void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('the text of the shell and the gallery stands out in '
+        '${brightness.name}', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      final semantics = tester.ensureSemantics();
+      await startApp(tester, const Size(400, 800));
+
+      await lookThroughApp(
+        tester,
+        () => expectLater(tester, meetsGuideline(textContrastGuideline)),
+      );
+      semantics.dispose();
+    });
+  }
+}

@@ -1,0 +1,51 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/load_fonts.dart';
+import '../support/walk_app.dart';
+
+void main() {
+  setUpAll(loadFonts);
+
+  testWidgets('with the largest text on a small phone nothing overflows in the '
+      'tabs, the gallery, its sheet or a toast', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+    await startApp(tester, const Size(320, 568));
+    for (final tab in tabs.reversed) {
+      await tapSettled(tester, findTab(tab));
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+
+    await tapSettled(tester, find.text('Gallery'));
+    await lookDownPage(tester, () async {
+      expect(tester.takeException(), isNull);
+    });
+
+    await tapSettled(tester, find.text('Open a long sheet'));
+    expect(tester.takeException(), isNull);
+    await tapSettled(tester, find.text('Done'));
+
+    await tapSettled(tester, find.text('Offer undo'));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Undo'));
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('what can be tapped in the shell and the gallery is large enough '
+      'and has a name', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await startApp(tester, const Size(400, 800));
+
+    await lookThroughApp(tester, () async {
+      for (final guideline in [
+        androidTapTargetGuideline,
+        iOSTapTargetGuideline,
+        labeledTapTargetGuideline,
+      ]) {
+        await expectLater(tester, meetsGuideline(guideline));
+      }
+    });
+    semantics.dispose();
+  });
+}
