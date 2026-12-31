@@ -11,11 +11,13 @@ Install [FVM](https://fvm.app). Then `./checks.sh install`, and `fvm flutter run
 | Command | What it does |
 |---|---|
 | `./checks.sh install` | The pinned Flutter and the packages of `pubspec.lock` |
-| `./checks.sh check` | Format, analyze and tests, among them the architecture's rules marked T. An analyzer message of any level fails it |
+| `./checks.sh check` | [The server's files](doc/plan.md#files-from-the-server) and the generated files are as they should be; format, analyze and tests, among them the architecture's rules marked T. An analyzer message of any level fails it. Needs a connection |
+| `./checks.sh copy-server-files <tag>` | Takes `server_files/` from another release of the server, all of them or none |
+| `./checks.sh generate` | Writes the colours and covers of `lib/ui/generated` from `server_files/` |
 | `./checks.sh android` | Release app bundle. Needs a JDK and the Android SDK |
 | `./checks.sh ios` | Release iPhone app, unsigned. Needs a Mac with Xcode |
 
-CI runs the last three on every pull request, without the two builds when only documents changed. GitHub sometimes has no Mac for the iPhone build and gives up after 15 minutes. That job is then run again by itself, up to three times.
+CI runs `check`, `android` and `ios` on every pull request, without the two builds when only documents changed. GitHub sometimes has no Mac for the iPhone build and gives up after 15 minutes. That job is then run again by itself, up to three times.
 
 ## Rules
 
@@ -27,7 +29,7 @@ CI runs the last three on every pull request, without the two builds when only d
 6. A check exists once, in `checks.sh`. CI calls it.
 7. A file the server owns is never edited here ([Files from the server](doc/plan.md#files-from-the-server)).
 8. Only files on [the server's list](https://github.com/Kung-Food/kung-food/blob/main/LICENSE-APP-STORES.md) are copied or ported from there. A file that is not on it is added to it first.
-9. A package is added only if its licence, and those of the packages it brings, allow the app stores: MIT, BSD, Apache 2.0 and similar. One under the GPL, LGPL or AGPL is not used, unless it has its own permission for app stores.
+9. A package is added only if its licence, and those of the packages it brings, allow the app stores: MIT, BSD, Apache 2.0 and similar, and for fonts the SIL Open Font License. One under the GPL, LGPL or AGPL is not used, unless it has its own permission for app stores.
 
 ## Changing the Flutter version
 

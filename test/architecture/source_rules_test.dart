@@ -54,6 +54,10 @@ void main() {
       'features/pantry/pantry_screen.dart',
       "import 'package:material_ui/material_ui.dart';",
     ),
+    'a feature that imports the icon package': (
+      'features/pantry/pantry_screen.dart',
+      "import 'package:lucide_icons_flutter/lucide_icons.dart';",
+    ),
     'a domain file that imports Flutter': (
       'domain/item.dart',
       "import 'package:flutter/foundation.dart';",
@@ -171,6 +175,12 @@ void main() {
     'its own generated part': (
       'data/pantry/pantry_repository.dart',
       "part 'pantry_repository.g.dart';",
+    ),
+    'the look using the packages it draws with': (
+      'ui/app_icon.dart',
+      "import 'package:lucide_icons_flutter/lucide_icons.dart';\n"
+          "import 'package:path_parsing/path_parsing.dart';\n"
+          "import 'package:unorm_dart/unorm_dart.dart';",
     ),
     'the time read in platform': (
       'platform/device_clock.dart',

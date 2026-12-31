@@ -104,7 +104,7 @@ A kitchen is a household on a server. Each server and account has its own databa
 
 1. **What can be expected is a value**: a refusal, no signal, a server that needs an update. The method answers with a sealed type and the screen handles it with a `switch` that has no default, so a new case does not compile until every screen handles it. A problem the app does not know has its own case, since a server may be newer.
 2. An exception is a bug or a broken phone. **L** A `catch` names what it catches. It never drops it in silence.
-3. **A tap waits for what it starts.** A control in `ui/` whose tap can do work takes a `Future<void> Function()`, is off while it runs, and reports a failure. The analyzer does not see a future dropped by a plain callback: `onPressed: () => save()` passes.
+3. **A tap waits for what it starts.** A control in `ui/` whose tap can do work takes a `Future<void> Function()`, is off while it runs, and reports a failure. The analyzer does not see a future dropped by a plain callback: `onPressed: () => save()` passes. Opening a page or a sheet is not work: what opens one returns `void`, so nothing waits until it is closed.
 4. **L** A call whose future is dropped in a statement is an error, unless it is marked `unawaited`, which is for work that nothing depends on. Saving never is. **T** `.ignore()` is not used.
 5. **L** An `// ignore` says why on the line above it.
 
