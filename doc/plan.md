@@ -4,7 +4,14 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Slices 1 and 2 of epic A: an app that starts on both phones, with its checks, builds and licence permission; the look, the five tabs with an empty screen each, and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have. [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
+Slices 1 to 5 of epic A:
+
+- An app that starts on both phones, with its checks, builds and licence permission.
+- The look, the five tabs with an empty screen each, and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have.
+- In the server: `/api` accepts the app's sign-in, and `GET /api/server` says what a server is.
+- [The API client](architecture.md#the-api-client), generated for two operations. Nothing calls it yet.
+
+[The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 
 ## What it is for
 
@@ -62,8 +69,11 @@ Today the web app and server ship together, so the API may change freely. A phon
 
 1. `GET /api/server` (anonymous) answers the product name and an **API level**, a whole number. It gives no version, which would tell a stranger what to attack.
 2. From the first store release, an endpoint the app uses only gains things. Removing or renaming needs a new API level and a period with both.
-3. A check compares `openapi.json` with a kept copy from the oldest supported app and fails on a breaking change.
-4. The app names the level it needs. An older server gets one screen: "This server needs an update", with the address.
+3. It also answers `oldestAppLevel`. An app written for level N works on a server when `oldestAppLevel <= N <= apiLevel`. Below it the app needs an update; above it the server does.
+4. A check in the server compares `openapi.json` with a kept copy for each released app level and fails on a breaking change. A copy holds what that app uses: the document cut to its `tool/api_operations.txt`. There is no copy, and so no check, until the first store release.
+5. The app will name its level. An older server gets one screen: "This server needs an update", with the address.
+
+Why: [server ADR 0680](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0680-a-server-says-its-api-level.md).
 
 ## Offline
 
@@ -109,7 +119,7 @@ How the code is built (layers, data, Riverpod, tests): [architecture](architectu
 - **One Flutter project**, this repository. `.fvmrc` pins an exact stable version. Every command is `fvm flutter` or `fvm dart`, in `checks.sh`, CI and docs. `.fvm/` is not committed.
 - **New Flutter rules to start on, not migrate to:** `material_ui` and `cupertino_ui` (the built-in libraries are deprecated from 3.50), Swift Package Manager (CocoaPods is being retired), the iOS scene lifecycle. A plugin that needs CocoaPods is not used. Lowest versions: iOS 17 and Android 10 unless a slice shows a reason.
 - **A third Kitchen port.** Scaling and units must work offline, so `lib/kitchen` ports the engine to Dart and passes the shared golden fixtures. C# stays the authority (hard rule 8, which gains the word Dart).
-- **A generated client** from the server's `openapi.json`, committed and checked for staleness, as for the web app. The document is OpenAPI 3.2 with 85 `oneOf` and numbers typed as integer or string; most Dart generators claim 3.1 at most. The slice tries them on the real document first, `swagger_to_dart` being the one that claims 3.2. If none works, it feeds one a rewritten copy.
+- **A generated client** from the server's `openapi.json`, committed and checked for staleness, as for the web app. `swagger_parser` writes it on `package:http`, from a rewritten copy that holds only the operations the app uses ([decision 0013](decisions/0013-the-api-client-is-generated.md)).
 - **Checks are in `checks.sh`**: `check` (format, analyze, tests, generated files up to date) and `android` on Linux, `ios` on macOS. CI runs all three on every pull request, or `check` alone when only documents changed.
 - **Tests** ([hard rule 2](https://github.com/Kung-Food/kung-food/blob/main/CLAUDE.md#hard-rules)): golden fixtures for the maths; the queue and sync on a real database in memory; widget tests on answers shaped by the API document; a few journeys on an emulator against the real system started by Aspire.
 - **No push notifications.** They are sent with the app publisher's key, so every self-hosted server would have to send through a service run by the owner. Timers use notifications made on the phone.
@@ -117,7 +127,7 @@ How the code is built (layers, data, Riverpod, tests): [architecture](architectu
 
 ### Files from the server
 
-`server_files/` holds copies of files the server repository owns, under the paths they have there: the colours (`theme.css`), and the drawn covers with their examples. The API document (`src/web/openapi.json`) and the Kitchen's golden fixtures come with the slices that need them.
+`server_files/` holds copies of files the server repository owns, under the paths they have there: the colours (`theme.css`), the drawn covers with their examples, and the API document (`src/web/openapi.json`). The Kitchen's golden fixtures come with the slice that needs them.
 
 1. All are from one server release, whose tag is in `server_files/RELEASE`.
 2. `checks.sh check` downloads that release's files and fails when a copy differs.
