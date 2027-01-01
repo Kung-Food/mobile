@@ -138,6 +138,14 @@ Why it is as it is: [decision 0016](decisions/0016-signing-in-to-a-server.md).
 2. **T** No `double`, `num`, decimal literal or `/`.
 3. An amount is made of `BigInt`. Dart's `int` has 64 bits and overflows without a word, so it is for counts and positions only.
 
+It is ported from the C# engine, with its names ([decision 0018](decisions/0018-the-kitchen-engine-in-dart.md)), and has what a phone needs with no signal:
+
+| In the app | Worked out by the server only |
+|---|---|
+| Exact fractions, units, both unit views, counts and display text; scale modes; the weight view; servings, pan and scaling from an ingredient; reading an ingredient line, an amount on its own and a unit name | Linked recipes' factors, food weights, shopping sums, nutrition, what is left after cooking |
+
+A changed table reaches the app with a newer release's copy ([files from the server](plan.md#files-from-the-server)). Its tests then fail until the engine follows. A new table fails `test/kitchen/kitchen_tables_test.dart` until a test runs it or it is named as the server's only.
+
 ## Tests
 
 Test behaviour, each once, with the failing test first. A test has the path of what it tests, under `test/`.
