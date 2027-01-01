@@ -1,13 +1,16 @@
 import 'package:flutter/widgets.dart';
+import 'package:kung_food/ui/app_avatar_button.dart';
 import 'package:kung_food/ui/app_button.dart';
 import 'package:kung_food/ui/app_button_variant.dart';
 import 'package:kung_food/ui/app_icon.dart';
 import 'package:kung_food/ui/app_icon_button.dart';
 import 'package:kung_food/ui/app_look.dart';
+import 'package:kung_food/ui/app_notice.dart';
 import 'package:kung_food/ui/app_page.dart';
 import 'package:kung_food/ui/app_row.dart';
 import 'package:kung_food/ui/app_sheet.dart';
 import 'package:kung_food/ui/app_text.dart';
+import 'package:kung_food/ui/app_text_field.dart';
 import 'package:kung_food/ui/app_toasts.dart';
 import 'package:kung_food/ui/cover/app_cover.dart';
 
@@ -41,6 +44,7 @@ class GalleryScreen extends StatelessWidget {
       ..._buildColours(context),
       ..._buildButtons(context),
       ..._buildRows(context),
+      ..._buildAccounts(context),
       ..._buildSheet(context),
       ..._buildToasts(context),
       ..._buildCovers(context),
@@ -160,6 +164,25 @@ class GalleryScreen extends StatelessWidget {
         leading: _buildSmallCover(title),
         onOpen: () => AppToasts.of(context).say(title),
       ),
+  ];
+
+  /// Builds a field, a notice, a chosen row and the round button.
+  List<Widget> _buildAccounts(BuildContext context) => [
+    _buildHeading(context, 'Accounts'),
+    const _AddressField(),
+    const SizedBox(height: 12),
+    AppNotice(
+      'You are signed out of kitchen.example.com.',
+      actionLabel: 'Sign in',
+      onAction: () async {},
+    ),
+    AppRow(title: 'Flat', isChosen: true, onOpen: () {}),
+    const AppRow(title: 'Shed', trailing: Text('Suspended')),
+    const SizedBox(height: 8),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: AppAvatarButton(name: 'Flat', label: 'Kitchens', onOpen: () {}),
+    ),
   ];
 
   /// Builds a cover as small as a row has it.
@@ -323,4 +346,30 @@ class _NoteFieldState extends State<_NoteField> {
       ),
     );
   }
+}
+
+/// A field for an address with something wrong in it.
+class _AddressField extends StatefulWidget {
+  const _AddressField();
+
+  @override
+  State<_AddressField> createState() => _AddressFieldState();
+}
+
+class _AddressFieldState extends State<_AddressField> {
+  final TextEditingController _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppTextField(
+    label: 'Server address',
+    example: 'kitchen.example.com',
+    controller: _text,
+    error: 'That is not a server address.',
+  );
 }

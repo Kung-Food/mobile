@@ -7,6 +7,7 @@ import 'package:kung_food/data/api/ask_server.dart';
 import 'package:kung_food/data/api/generated/api.dart';
 import 'package:kung_food/data/api/server_answer.dart';
 import 'package:kung_food/data/api/server_http_client.dart';
+import 'package:kung_food/data/api/server_unreached_exception.dart';
 
 import '../../support/answer_client.dart';
 
@@ -195,7 +196,22 @@ void main() {
     );
 
     expect(answer, isA<NotReached<AccountSummary>>());
+    expect((answer as NotReached).isCertificateUntrusted, isFalse);
   });
+
+  test(
+    'a certificate that is not trusted is Not reached, and says so',
+    () async {
+      final answer = await askServer<void>(
+        () async => throw const ServerUnreachedException(
+          'The certificate is not trusted.',
+          isCertificateUntrusted: true,
+        ),
+      );
+
+      expect((answer as NotReached).isCertificateUntrusted, isTrue);
+    },
+  );
 
   final bugs = <String, Error>{
     'a wrong state': StateError('ours'),

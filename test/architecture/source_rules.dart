@@ -41,6 +41,7 @@ const _packagesOfLook = {
 };
 const _riverpod = {
   'package:flutter_riverpod/flutter_riverpod.dart',
+  'package:flutter_riverpod/misc.dart',
   'package:riverpod_annotation/riverpod_annotation.dart',
 };
 
@@ -53,6 +54,13 @@ const folderRules = {
   'platform': FolderRule(
     packages: {
       ..._flutterForPlugins,
+      'package:cronet_http/cronet_http.dart',
+      'package:cupertino_http/cupertino_http.dart',
+      'package:device_info_plus/device_info_plus.dart',
+      'package:flutter_secure_storage/flutter_secure_storage.dart',
+      'package:http/http.dart',
+      'package:objective_c/objective_c.dart',
+      'package:path_provider/path_provider.dart',
       'package:riverpod_annotation/riverpod_annotation.dart',
     },
     dartLibraries: {'dart:async', 'dart:io', 'dart:typed_data'},
@@ -60,6 +68,7 @@ const folderRules = {
   'data': FolderRule(
     folders: {'domain', 'kitchen', 'platform'},
     packages: {
+      'package:crypto/crypto.dart',
       'package:http/http.dart',
       'package:riverpod_annotation/riverpod_annotation.dart',
     },
@@ -68,6 +77,7 @@ const folderRules = {
       'dart:collection',
       'dart:convert',
       'dart:io',
+      'dart:math',
       'dart:typed_data',
     },
   ),

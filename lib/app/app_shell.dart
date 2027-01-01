@@ -1,20 +1,21 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:kung_food/app/open_page.dart';
 import 'package:kung_food/app/placeholder_page.dart';
+import 'package:kung_food/app/server_notices.dart';
 import 'package:kung_food/app/shell_tab.dart';
 import 'package:kung_food/app/tab_page_route.dart';
 import 'package:kung_food/app/tab_scope.dart';
-import 'package:kung_food/features/gallery/gallery_screen.dart';
-import 'package:kung_food/ui/app_row.dart';
+import 'package:kung_food/app/tonight_page.dart';
+import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/ui/app_tab_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The five tabs, each with its own pages, which are kept while another tab is
 /// shown.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({required this.kitchen, super.key});
+
+  final Kitchen kitchen;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -44,9 +45,16 @@ class _AppShellState extends State<AppShell> {
       if (!didPop) _goBack();
     },
     child: Scaffold(
-      body: IndexedStack(
-        index: _current.index,
-        children: [for (final tab in ShellTab.values) _buildTab(tab)],
+      body: Column(
+        children: [
+          Expanded(
+            child: IndexedStack(
+              index: _current.index,
+              children: [for (final tab in ShellTab.values) _buildTab(tab)],
+            ),
+          ),
+          const ServerNotices(),
+        ],
       ),
       bottomNavigationBar: AppTabBar(
         tabs: [
@@ -72,27 +80,16 @@ class _AppShellState extends State<AppShell> {
             key: _navigators[tab],
             onGenerateRoute: (settings) => TabPageRoute<void>(
               settings: settings,
-              builder: (context) => _buildFirstPage(context, tab),
+              builder: (context) => _buildFirstPage(tab),
             ),
           ),
         ),
       );
 
   /// Builds the first page of a tab.
-  Widget _buildFirstPage(BuildContext context, ShellTab tab) => PlaceholderPage(
-    title: tab.title,
-    children: [
-      if (tab == ShellTab.tonight && !kReleaseMode) ...[
-        const SizedBox(height: 16),
-        Builder(
-          builder: (context) => AppRow(
-            title: 'Gallery',
-            onOpen: () => openPage(context, (_) => const GalleryScreen()),
-          ),
-        ),
-      ],
-    ],
-  );
+  Widget _buildFirstPage(ShellTab tab) => tab == ShellTab.tonight
+      ? TonightPage(kitchen: widget.kitchen)
+      : PlaceholderPage(title: tab.title);
 
   /// Notes whether back has something to do in a tab.
   void _rememberBack(ShellTab tab, {required bool canHandle}) {

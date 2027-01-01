@@ -1,15 +1,22 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kung_food/app/app.dart';
 import 'package:kung_food/ui/app_tab_bar.dart';
 
-/// Starts the app on a screen of this size.
-Future<void> startApp(WidgetTester tester, Size screen) async {
+import 'signed_in_app.dart';
+import 'test_phone.dart';
+
+/// Starts the app on a screen of this size, signed in to a kitchen unless the
+/// phone given is not.
+Future<void> startApp(
+  WidgetTester tester,
+  Size screen, {
+  TestPhone? phone,
+}) async {
   tester.view.physicalSize = screen;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
-  await tester.pumpWidget(const KungFoodApp());
+  await tester.pumpWidget(buildApp(phone ?? await createSignedInPhone()));
   await tester.pumpAndSettle();
 }
 

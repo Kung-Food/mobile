@@ -2,13 +2,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kung_food/app/app.dart';
 import 'package:kung_food/app/open_page.dart';
 import 'package:kung_food/features/gallery/gallery_screen.dart';
 import 'package:kung_food/ui/app_page.dart';
 import 'package:kung_food/ui/app_sheet.dart';
 import 'package:kung_food/ui/app_tab_bar.dart';
 import 'package:kung_food/ui/app_toasts.dart';
+
+import '../support/signed_in_app.dart';
 
 const _placeholder = 'This screen is not built yet.';
 
@@ -17,7 +18,7 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const KungFoodApp());
+    await tester.pumpWidget(buildApp(await createSignedInPhone()));
     await tester.pumpAndSettle();
   }
 

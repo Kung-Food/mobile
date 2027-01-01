@@ -62,4 +62,44 @@ class HouseholdsClient {
           .toList();
     });
   }
+
+  /// Lists the households the signed-in account is a member of, first starting an empty one it owns when it has none, as after the only household it had was deleted. Two at once start one.
+  Future<List<models.HouseholdDetail>> startHouseholdIfNone({
+    Map<String, Object?> extra = const {},
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/api/households"));
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status == 200)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return await convert.utf8.decoder.bind(response.stream).join().then((text) {
+      final Object? value = convert.jsonDecode(text);
+      return (value as List<Object?>)
+          .map(
+            (item) =>
+                models.HouseholdDetail.fromJson(item as Map<String, Object?>),
+          )
+          .toList();
+    });
+  }
 }

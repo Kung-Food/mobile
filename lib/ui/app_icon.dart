@@ -12,7 +12,8 @@ enum AppIcon {
   back(LucideIcons.chevronLeft),
   open(LucideIcons.chevronRight),
   warning(LucideIcons.triangleAlert),
-  add(LucideIcons.plus);
+  add(LucideIcons.plus),
+  chosen(LucideIcons.check);
 
   const AppIcon(this.data);
 

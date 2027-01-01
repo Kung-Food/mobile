@@ -24,7 +24,8 @@ class AppPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
+      // The tab bar and sheets lie lower, so theirs still win at the bottom.
+      value: AppLook.styleBottom(brightness).copyWith(
         statusBarColor: Colors.transparent,
         statusBarBrightness: brightness,
         statusBarIconBrightness: brightness == Brightness.dark

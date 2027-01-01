@@ -11,6 +11,7 @@ class AppRow extends StatelessWidget {
     this.leading,
     this.trailing,
     this.onOpen,
+    this.isChosen = false,
     super.key,
   });
 
@@ -26,6 +27,9 @@ class AppRow extends StatelessWidget {
   /// waits for it.
   final VoidCallback? onOpen;
 
+  /// Gives the row a tick in place of the chevron.
+  final bool isChosen;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppLook.readColors(context);
@@ -35,6 +39,7 @@ class AppRow extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: onOpen != null,
+        selected: isChosen ? true : null,
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -81,7 +86,10 @@ class AppRow extends StatelessWidget {
                             ),
                           ),
                         ],
-                        if (onOpen != null) ...[
+                        if (isChosen) ...[
+                          const SizedBox(width: 8),
+                          Icon(AppIcon.chosen.data, color: colors.ink),
+                        ] else if (onOpen != null) ...[
                           const SizedBox(width: 8),
                           Icon(AppIcon.open.data, color: colors.muted),
                         ],
