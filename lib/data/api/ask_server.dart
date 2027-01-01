@@ -14,8 +14,8 @@ Future<ServerAnswer<T>> askServer<T>(Future<T> Function() call) async {
     return Answered(await call());
   } on ServerRefusedException catch (refusal) {
     return Refused(ApiProblem.readBody(refusal.status, refusal.body));
-  } on ServerUnreachedException {
-    return NotReached<T>();
+  } on ServerUnreachedException catch (error) {
+    return NotReached<T>(isCertificateUntrusted: error.isCertificateUntrusted);
   } on FormatException catch (error) {
     // Its toString has the body in it.
     return NotUnderstood(error.message);

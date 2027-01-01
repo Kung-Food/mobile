@@ -1,3 +1,16 @@
+import java.util.Base64
+
+// Here, so that a plain `flutter run` or `build` embeds Cronet too; cronet_http reads it as a dart-define.
+subprojects {
+    if (name == "cronet_http") {
+        beforeEvaluate {
+            val define = Base64.getEncoder().encodeToString("cronetHttpNoPlay=true".toByteArray())
+            val given = findProperty("dart-defines") as String?
+            extra["dart-defines"] = listOfNotNull(given, define).joinToString(",")
+        }
+    }
+}
+
 allprojects {
     repositories {
         google()

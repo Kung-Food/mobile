@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_accounts.dart';
 import '../support/walk_app.dart';
 
 // The app's fonts are not loaded here. The contrast is read from the pixels,
@@ -17,6 +18,21 @@ void main() {
         tester,
         () => expectLater(tester, meetsGuideline(textContrastGuideline)),
       );
+      semantics.dispose();
+    });
+
+    testWidgets('the text of the screens of accounts and kitchens stands out '
+        'in ${brightness.name}', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      final semantics = tester.ensureSemantics();
+
+      await lookThroughAccounts(tester, const Size(400, 800), (where) async {
+        await expectLater(
+          tester,
+          meetsGuideline(textContrastGuideline),
+          reason: where,
+        );
+      });
       semantics.dispose();
     });
   }

@@ -21,7 +21,10 @@ final class Refused<T> extends ServerAnswer<T> {
 
 /// No connection, no whole answer in time, or one that is not HTTP.
 final class NotReached<T> extends ServerAnswer<T> {
-  const NotReached();
+  const NotReached({this.isCertificateUntrusted = false});
+
+  /// The phone did not trust the server's certificate.
+  final bool isCertificateUntrusted;
 }
 
 /// A success that is not what the API document says.

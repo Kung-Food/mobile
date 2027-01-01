@@ -4,12 +4,13 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Slices 1 to 5 of epic A:
+Slices 1 to 6 of epic A:
 
 - An app that starts on both phones, with its checks, builds and licence permission.
 - The look, the five tabs with an empty screen each, and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have.
 - In the server: `/api` accepts the app's sign-in, and `GET /api/server` says what a server is.
-- [The API client](architecture.md#the-api-client), generated for two operations. Nothing calls it yet.
+- Connect, sign in and switch: a server's address, sign-in on its own page, the list of servers and kitchens, sign-out, and what is said when a sign-in has ended or an update is needed ([decision 0016](decisions/0016-signing-in-to-a-server.md)).
+- [The API client](architecture.md#the-api-client), generated for the operations the app uses.
 
 [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 

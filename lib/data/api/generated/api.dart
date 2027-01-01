@@ -5,7 +5,9 @@
 
 import 'package:http/http.dart' as transport;
 
-import 'exports.dart' as clients show AuthClient, HouseholdsClient;
+import 'exports.dart'
+    as clients
+    show AuthClient, HouseholdsClient, ServerClient;
 
 export 'exports.dart';
 
@@ -31,6 +33,11 @@ final class Api {
     prepareRequest: prepareRequest,
   );
   late final clients.HouseholdsClient households = clients.HouseholdsClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.ServerClient server = clients.ServerClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

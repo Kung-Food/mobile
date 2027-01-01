@@ -6,6 +6,16 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:kung_food/data/api/server_refused_exception.dart';
 import 'package:kung_food/data/api/server_unreached_exception.dart';
+import 'package:kung_food/platform/phone_http_client.dart';
+import 'package:kung_food/platform/untrusted_certificate_exception.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'server_http_client.g.dart';
+
+/// Gives the client that the app asks every server with.
+@Riverpod(keepAlive: true)
+ServerHttpClient serverHttpClient(Ref ref) =>
+    ServerHttpClient(ref.watch(phoneHttpClientProvider));
 
 /// Sends the app's requests to a server: marks each as the app's, follows no
 /// redirect, reads the whole answer within [timeLimit], and throws when there
@@ -30,6 +40,11 @@ class ServerHttpClient extends http.BaseClient {
     } on TimeoutException {
       givingUp.complete();
       throw ServerUnreachedException('No answer within $timeLimit.');
+    } on UntrustedCertificateException catch (error) {
+      throw ServerUnreachedException(
+        error.message,
+        isCertificateUntrusted: true,
+      );
     } on http.ClientException catch (error) {
       throw ServerUnreachedException(error.message);
     } on SocketException catch (error) {

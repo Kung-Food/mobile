@@ -37,3 +37,16 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation("androidx.browser:browser:1.10.0")
+}
+
+// Cronet is inside the app, for phones without Google's services (../build.gradle.kts).
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.name == "play-services-cronet") {
+            throw GradleException("Cronet must be embedded: cronetHttpNoPlay=true did not reach cronet_http.")
+        }
+    }
+}

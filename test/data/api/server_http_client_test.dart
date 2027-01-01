@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:kung_food/data/api/server_http_client.dart';
 import 'package:kung_food/data/api/server_refused_exception.dart';
 import 'package:kung_food/data/api/server_unreached_exception.dart';
+import 'package:kung_food/platform/untrusted_certificate_exception.dart';
 
 import '../../support/answer_client.dart';
 
@@ -265,10 +266,29 @@ void main() {
     test('a ${failure.runtimeType} from the client is not reached', () async {
       await expectLater(
         _get(_somewhere, inner: _FailingClient(failure)),
-        throwsA(isA<ServerUnreachedException>()),
+        throwsA(
+          isA<ServerUnreachedException>().having(
+            (unreached) => unreached.isCertificateUntrusted,
+            'isCertificateUntrusted',
+            isFalse,
+          ),
+        ),
       );
     });
   }
+
+  test('a certificate the phone does not trust is told apart', () async {
+    await expectLater(
+      _get(_somewhere, inner: _FailingClient(UntrustedCertificateException())),
+      throwsA(
+        isA<ServerUnreachedException>().having(
+          (unreached) => unreached.isCertificateUntrusted,
+          'isCertificateUntrusted',
+          isTrue,
+        ),
+      ),
+    );
+  });
 
   test('a file that cannot be read is not the network', () async {
     const failure = FileSystemException('unreadable');

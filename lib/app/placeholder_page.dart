@@ -6,11 +6,17 @@ import 'package:kung_food/ui/app_text.dart';
 class PlaceholderPage extends StatelessWidget {
   const PlaceholderPage({
     required this.title,
+    this.actions = const [],
+    this.lead,
     this.children = const [],
     super.key,
   });
 
   final String title;
+  final List<Widget> actions;
+
+  /// What the page has above the sentence.
+  final Widget? lead;
 
   /// What the page has under the sentence.
   final List<Widget> children;
@@ -18,7 +24,9 @@ class PlaceholderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppPage(
     title: title,
+    actions: actions,
     children: [
+      ?lead,
       Text('This screen is not built yet.', style: AppText.read(context).body),
       ...children,
     ],

@@ -92,7 +92,45 @@ generate_client() { # <folder>
   done < <(find "$output" -type f -name '*.dart')
 }
 
+# The providers' `*.g.dart`, each beside its source. build_runner writes only into
+# its own package, so a check copies the package to the folder given.
+generate_providers() { # <folder>
+  local package=. work path
+  if [ "$1" != . ]; then
+    package="$1/package"
+    mkdir -p "$package"
+    cp -R lib pubspec.yaml pubspec.lock "$package"
+  fi
+  find "$package/lib" -type f -name '*.g.dart' -delete
+  mkdir -p .dart_tool
+  work=$(mktemp -d "$PWD/.dart_tool/build_runner.XXXXXX")
+  scratch+=("$work")
+  (
+    cd "$package"
+    if [ "$package" != . ]; then fvm flutter pub get --offline >"$work/log" || exit 1; fi
+    fvm dart run build_runner build >"$work/log"
+  ) || {
+    cat "$work/log" >&2
+    return 1
+  }
+  if [ "$package" != . ]; then
+    while IFS= read -r path; do
+      mkdir -p "$1/$(dirname "$path")"
+      cp "$package/$path" "$1/$path"
+    done < <(cd "$package" && find lib -type f -name '*.g.dart')
+  fi
+  find "$1/lib" -type f -name '*.g.dart' -exec fvm dart format {} + >/dev/null
+}
+
 generated_folders=(lib/ui/generated lib/data/api/generated)
+
+# The generated files of a folder, whether in a folder of their own or beside a source.
+list_generated_files() { # <folder>
+  (cd "$1" && {
+    find "${generated_folders[@]}" ! -type d ! -name .DS_Store
+    find lib -type f -name '*.g.dart'
+  } | sort -u)
+}
 
 # Each is formatted as soon as it is written, so that a failure leaves no other unformatted.
 generate() { # <folder>
@@ -100,29 +138,28 @@ generate() { # <folder>
   fvm dart format "$1/lib/ui/generated" >/dev/null
   generate_client "$1"
   fvm dart format "$1/lib/data/api/generated" >/dev/null
+  generate_providers "$1"
 }
 
 check_generated() {
-  local folder generated path differs=0
+  local folder path differs=0
   # Inside the package, so that the formatter reads it as it reads lib.
   mkdir -p .dart_tool
   folder=$(mktemp -d .dart_tool/generated.XXXXXX)
   scratch+=("$folder")
   generate "$folder"
-  for generated in "${generated_folders[@]}"; do
-    while IFS= read -r path; do
-      if ! cmp -s "$folder/$path" "$path"; then
-        echo "$path differs from what is generated, or is missing. Run ./checks.sh generate" >&2
-        differs=1
-      fi
-    done < <(cd "$folder" && find "$generated" -type f | sort)
-    while IFS= read -r path; do
-      if [ ! -e "$folder/$path" ]; then
-        echo "$path is not generated any more. Delete it." >&2
-        differs=1
-      fi
-    done < <(find "$generated" ! -type d ! -name .DS_Store | sort)
-  done
+  while IFS= read -r path; do
+    if ! cmp -s "$folder/$path" "$path"; then
+      echo "$path differs from what is generated, or is missing. Run ./checks.sh generate" >&2
+      differs=1
+    fi
+  done < <(list_generated_files "$folder" | grep -v '^package/')
+  while IFS= read -r path; do
+    if [ ! -e "$folder/$path" ]; then
+      echo "$path is not generated any more. Delete it." >&2
+      differs=1
+    fi
+  done < <(list_generated_files .)
   return $differs
 }
 

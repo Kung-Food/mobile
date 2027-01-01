@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/load_fonts.dart';
+import '../support/walk_accounts.dart';
 import '../support/walk_app.dart';
 
 void main() {
@@ -44,6 +45,31 @@ void main() {
         labeledTapTargetGuideline,
       ]) {
         await expectLater(tester, meetsGuideline(guideline));
+      }
+    });
+    semantics.dispose();
+  });
+
+  testWidgets('with the largest text on a small phone nothing overflows in the '
+      'screens of accounts and kitchens', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+
+    await lookThroughAccounts(tester, const Size(320, 568), (where) async {
+      expect(tester.takeException(), isNull, reason: where);
+    });
+  });
+
+  testWidgets('what can be tapped in the screens of accounts and kitchens is '
+      'large enough and has a name', (tester) async {
+    final semantics = tester.ensureSemantics();
+
+    await lookThroughAccounts(tester, const Size(400, 800), (where) async {
+      for (final guideline in [
+        androidTapTargetGuideline,
+        iOSTapTargetGuideline,
+        labeledTapTargetGuideline,
+      ]) {
+        await expectLater(tester, meetsGuideline(guideline), reason: where);
       }
     });
     semantics.dispose();

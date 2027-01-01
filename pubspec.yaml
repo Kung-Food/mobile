@@ -7,13 +7,21 @@ environment:
   sdk: ^3.14.4
 
 dependencies:
+  cronet_http: ^1.10.3
+  crypto: ^3.0.8
+  cupertino_http: ^3.3.0
+  device_info_plus: ^13.3.0
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
   http: ^1.7.0
   lucide_icons_flutter: ^4.0.5
   material_ui: ^1.1.0
+  objective_c: ^9.6.4
   path_parsing: ^1.1.0
+  path_provider: ^2.1.7
+  riverpod_annotation: ^4.0.8
   unorm_dart: ^0.3.4
 
 dev_dependencies:
@@ -22,6 +30,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   analyzer: ^14.8.0
   swagger_parser: 2.5.1
+  riverpod_generator: ^4.0.10
+  build_runner: ^2.17.2
 
 flutter:
   uses-material-design: true

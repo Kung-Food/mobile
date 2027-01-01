@@ -11,3 +11,5 @@ export 'households/models/household_detail.dart';
 export 'households/models/household_member.dart';
 export 'households/models/household_role.dart';
 export 'http_request_options.dart';
+export 'server/models/server_detail.dart';
+export 'server/server_client.dart';

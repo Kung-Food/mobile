@@ -2,7 +2,7 @@
 
 How the app's code is built. Why: [decision 0007](decisions/0007-how-the-app-is-built.md). What the app does, and what is built: [the plan](plan.md).
 
-A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. The others are held only by review. Drift, the queue and the sign-in are not built yet: the slice that first needs one builds it on these rules.
+A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. The others are held only by review. Drift and the queue are not built yet: the slice that first needs one builds it on these rules.
 
 ## Folders
 
@@ -26,7 +26,7 @@ A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. Th
 
 ## The API client
 
-Why it is as it is: [decision 0013](decisions/0013-the-api-client-is-generated.md). It is in `data/api/`. Nothing calls it yet.
+Why it is as it is: [decision 0013](decisions/0013-the-api-client-is-generated.md). It is in `data/api/`.
 
 1. **A slice adds the operations it uses** to `tool/api_operations.txt`, one `operationId` on each line, sorted with capitals before small letters, and runs `./checks.sh generate`. Only those operations and the types they reach are in `data/api/generated/`.
 2. The generated client is given a `ServerHttpClient`. It marks each request as the app's, follows no redirect, gives up after 20 seconds without a whole answer, and throws for any status that is no success.
@@ -74,7 +74,7 @@ server ── sync ──▶ database ──▶ repository ──▶ provider �
 A kitchen is a household on a server. Each server and account has its own database.
 
 1. **A repository is given its database, client and household when it is made, and keeps them.** It never asks which kitchen is open. An answer that comes after a switch is then saved where it belongs.
-2. **A provider of household data takes its kitchen as an argument**: `shoppingItemsProvider(kitchen)`. A screen is given its kitchen by its route. Only `app/` knows which kitchen is open. So a screen never shows the last kitchen's items while the new one's load, and an action goes to the kitchen it was shown for.
+2. **A provider of household data takes its kitchen as an argument**: `shoppingItemsProvider(kitchen)`. A screen is given its kitchen by its route. Only `app/` and the list of kitchens know which kitchen is open. So a screen never shows the last kitchen's items while the new one's load, and an action goes to the kitchen it was shown for.
 3. Every table of household data has the household in its key, and every query names it.
 4. **An action takes its repositories before its first `await`, and returns its outcome.** After one the screen may be gone, and its `ref` then throws:
 
@@ -99,6 +99,12 @@ A kitchen is a household on a server. Each server and account has its own databa
 5. Signing out warns when something would be lost, and says what: waiting changes, files in shared storage, recipe drafts. Then it closes the database and deletes it, with that account's files. A database runs its first query before anything is given it, since one that was never opened can make its file again after the close. A write to a closed database is the one failure that is expected and dropped.
 
 ## Signing in, and parts outside the app
+
+Why it is as it is: [decision 0016](decisions/0016-signing-in-to-a-server.md).
+
+- **A repository is given the client of its kitchen**, made from its server and account: `Api(sessions.openClient(server, accountId), baseUrl: Uri.parse(server.origin))`, with `sessions` from `signInSessionsProvider`. The client adds the token, renews, and sends once more after a 401. A body that is a stream or files is not sent again: its 401 reaches the caller. A sign-in that has ended answers 401, and one that could not be renewed answers as not reached.
+- `/oauth/token` and `/oauth/revoke` are not in the API document: `OAuthClient` calls them.
+- `KitchenRepository.watchKitchens` is the list of accounts and kitchens. `app/` and the list of kitchens read which one is open.
 
 1. **Only the app renews the sign-in**, in one place, and requests that need it at the same moment wait for the same renewal. Work in the background, in another isolate or engine, does not renew it and does not send the queue. Two renewals at once can end the sign-in.
 2. A share extension or widget may read the access token. The refresh token stays with the app.
@@ -155,6 +161,7 @@ Generated files are committed and never edited. `./checks.sh generate` writes th
 |---|---|
 | `lib/ui/generated/` | The server's `theme.css` and drawn covers |
 | `lib/data/api/generated/` | The server's `openapi.json`, cut to `tool/api_operations.txt` |
+| `*.g.dart` beside its file | The `@riverpod` providers of `lib`, by `riverpod_generator` |
 
 Another kind of generated code adds its folder to `checks.sh`. The API client's files tell the analyzer to leave out lints, not errors or warnings.
 
