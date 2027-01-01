@@ -1,0 +1,7 @@
+# How ./checks.sh generate writes the API client; it gives the document and the folder.
+swagger_parser:
+  generation:
+    http_client: http
+    serializer: plain
+    unknown_enum_values: preserve
+    prune_unused_models: true

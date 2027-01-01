@@ -2,7 +2,7 @@
 
 How the app's code is built. Why: [decision 0007](decisions/0007-how-the-app-is-built.md). What the app does, and what is built: [the plan](plan.md).
 
-A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. The others are held only by review. Drift, the API client, the queue and the sign-in are not built yet: the slice that first needs one builds it on these rules.
+A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. The others are held only by review. Drift, the queue and the sign-in are not built yet: the slice that first needs one builds it on these rules.
 
 ## Folders
 
@@ -11,7 +11,7 @@ A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. Th
 | `kitchen/` | The Kitchen engine: exact quantity maths | nothing |
 | `domain/` | Immutable types and pure rules: what a list looks like with its waiting changes, what a refusal means | `kitchen` |
 | `platform/` | One wrapper for each plugin or phone ability: clock, secure storage, camera, notifications | nothing |
-| `data/` | Repositories, sync, the queue, the session. `data/api/` is the generated client and `data/database/` is Drift | `domain`, `kitchen`, `platform` |
+| `data/` | Repositories, sync, the queue, the session. `data/api/` is the API client and `data/database/` is Drift | `domain`, `kitchen`, `platform` |
 | `ui/` | The look and the shared widgets. They take plain values and know no recipe | nothing |
 | `features/<feature>/` | A screen, its state and its own widgets. What two features need is in `features/shared/` | `data`, `domain`, `kitchen`, `platform`, `ui` |
 | `app/` | Start-up, the root scope, routes | `data`, `domain`, `features`, `platform`, `ui` |
@@ -23,6 +23,24 @@ A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. Th
 5. **T** The time is read only in `platform/`. A rule in `domain/` is given the time.
 6. **T** Nothing in `lib` exports another file, and a file's only part is its own generated one. Both hide where a name comes from. The generated API client, in `data/api/generated/`, is left out of this.
 7. A screen opens another feature's screen through a callback in its constructor, such as `onOpenRecipe`. The route in `app/` gives it.
+
+## The API client
+
+Why it is as it is: [decision 0013](decisions/0013-the-api-client-is-generated.md). It is in `data/api/`. Nothing calls it yet.
+
+1. **A slice adds the operations it uses** to `tool/api_operations.txt`, one `operationId` on each line, sorted with capitals before small letters, and runs `./checks.sh generate`. Only those operations and the types they reach are in `data/api/generated/`.
+2. The generated client is given a `ServerHttpClient`. It marks each request as the app's, follows no redirect, gives up after 20 seconds without a whole answer, and throws for any status that is no success.
+3. **A call of the generated client is made through `askServer`**, which answers with a `ServerAnswer`. The function it is given holds that call and nothing of ours, since a `TypeError`, `FormatException` or `ClientException` in it, and an `ArgumentError` worded as the generated decoder's, is taken for a body that was not understood. What is made of the value is made after it.
+4. The four answers, and what each does to a queued change ([the table below](#data)):
+
+   | `ServerAnswer` | When | In the table |
+   |---|---|---|
+   | `Answered` | A success that was understood | Success |
+   | `Refused` | Any other status, with an `ApiProblem` | By its status and problem type |
+   | `NotReached` | No connection, no whole answer in time, or one that is not HTTP | None |
+   | `NotUnderstood` | A success whose body is not what the API document says, such as a sign-in page of a Wi-Fi | None |
+
+5. A value the app does not know, in a list of values, is kept as it came. A field it does not know is ignored.
 
 ## Data
 
@@ -40,7 +58,7 @@ server ── sync ──▶ database ──▶ repository ──▶ provider �
 
    | Answer | The change |
    |---|---|
-   | Success, or a tick, change or delete of a thing that the server says is gone (its own problem type, such as `no-such-shopping-item`) | leaves the queue |
+   | Success, or a tick, change or delete of a thing that the server says is gone (its own problem type, a URN such as the one that ends `no-such-shopping-item`) | leaves the queue |
    | A refusal of what the change says, from a list of problem types in `domain/` | is no longer applied or sent, and stays as refused until the person has seen it |
    | None, 408, 429, 5xx | stays, and its line waits |
    | 401, or the server is too old or too new for the app | stays, and every line of that database waits |
@@ -103,7 +121,7 @@ A kitchen is a household on a server. Each server and account has its own databa
 ## Failures
 
 1. **What can be expected is a value**: a refusal, no signal, a server that needs an update. The method answers with a sealed type and the screen handles it with a `switch` that has no default, so a new case does not compile until every screen handles it. A problem the app does not know has its own case, since a server may be newer.
-2. An exception is a bug or a broken phone. **L** A `catch` names what it catches. It never drops it in silence.
+2. An exception is a bug or a broken phone. **L** A `catch` names what it catches. It never drops it in silence. `askServer` also catches what the generated client throws for an answer (`FormatException`, `TypeError`, `ClientException` and some `ArgumentError`s), since that comes from the server.
 3. **A tap waits for what it starts.** A control in `ui/` whose tap can do work takes a `Future<void> Function()`, is off while it runs, and reports a failure. The analyzer does not see a future dropped by a plain callback: `onPressed: () => save()` passes. Opening a page or a sheet is not work: what opens one returns `void`, so nothing waits until it is closed.
 4. **L** A call whose future is dropped in a statement is an error, unless it is marked `unawaited`, which is for work that nothing depends on. Saving never is. **T** `.ignore()` is not used.
 5. **L** An `// ignore` says why on the line above it.
@@ -131,7 +149,14 @@ There are no fakes of our own repositories, and no tests that compare pictures: 
 
 ## Generated code
 
-Generated files are committed and never edited. The slice that adds the first one adds its check to `checks.sh check`: generate again, and fail when a file differs.
+Generated files are committed and never edited. `./checks.sh generate` writes them, and `./checks.sh check` generates them again elsewhere and fails on a file that differs, is missing or is left over.
+
+| Folder | Made from |
+|---|---|
+| `lib/ui/generated/` | The server's `theme.css` and drawn covers |
+| `lib/data/api/generated/` | The server's `openapi.json`, cut to `tool/api_operations.txt` |
+
+Another kind of generated code adds its folder to `checks.sh`. The API client's files tell the analyzer to leave out lints, not errors or warnings.
 
 ## Adding a feature
 

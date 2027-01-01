@@ -11,9 +11,9 @@ Install [FVM](https://fvm.app). Then `./checks.sh install`, and `fvm flutter run
 | Command | What it does |
 |---|---|
 | `./checks.sh install` | The pinned Flutter and the packages of `pubspec.lock` |
-| `./checks.sh check` | [The server's files](doc/plan.md#files-from-the-server) and the generated files are as they should be; format, analyze and tests, among them the architecture's rules marked T. An analyzer message of any level fails it. Needs a connection |
+| `./checks.sh check` | [The server's files](doc/plan.md#files-from-the-server) and [the generated files](doc/architecture.md#generated-code) are as they should be; format, analyze and tests, among them the architecture's rules marked T. An analyzer message of any level fails it. Needs a connection |
 | `./checks.sh copy-server-files <tag>` | Takes `server_files/` from another release of the server, all of them or none |
-| `./checks.sh generate` | Writes the colours and covers of `lib/ui/generated` from `server_files/` |
+| `./checks.sh generate` | Writes the colours and covers of `lib/ui/generated` and the API client of `lib/data/api/generated` from `server_files/` |
 | `./checks.sh android` | Release app bundle. Needs a JDK and the Android SDK |
 | `./checks.sh ios` | Release iPhone app, unsigned. Needs a Mac with Xcode |
 

@@ -67,6 +67,14 @@ void main() {
       'data/pantry/pantry_repository.dart',
       "import 'package:dio/dio.dart';",
     ),
+    'a domain file that asks the server': (
+      'domain/item.dart',
+      "import 'package:http/http.dart';",
+    ),
+    'a feature that asks the server itself': (
+      'features/pantry/pantry_screen.dart',
+      "import 'package:http/http.dart';",
+    ),
     "Riverpod's legacy providers": (
       'features/pantry/pantry_state.dart',
       "import 'package:flutter_riverpod/legacy.dart';",

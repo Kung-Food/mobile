@@ -59,7 +59,10 @@ const folderRules = {
   ),
   'data': FolderRule(
     folders: {'domain', 'kitchen', 'platform'},
-    packages: {'package:riverpod_annotation/riverpod_annotation.dart'},
+    packages: {
+      'package:http/http.dart',
+      'package:riverpod_annotation/riverpod_annotation.dart',
+    },
     dartLibraries: {
       'dart:async',
       'dart:collection',
