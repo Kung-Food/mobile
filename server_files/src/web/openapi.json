@@ -49,6 +49,16 @@
               }
             }
           },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "There is no such household.",
             "content": {
@@ -132,6 +142,16 @@
               }
             }
           },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "There is no such household.",
             "content": {
@@ -200,6 +220,16 @@
           },
           "401": {
             "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -2243,7 +2273,7 @@
             }
           },
           "403": {
-            "description": "The current password is wrong. It counts toward the lock.",
+            "description": "The current password is wrong. It counts toward the lock. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -2276,6 +2306,16 @@
           },
           "401": {
             "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -2337,6 +2377,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -2361,6 +2411,16 @@
           },
           "401": {
             "description": "Nobody is signed in, or the account no longer exists.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -2423,7 +2483,7 @@
             }
           },
           "403": {
-            "description": "The session\u0027s sign-in is older than 5 minutes or of unknown time: sign in again and repeat.",
+            "description": "The session\u0027s sign-in is older than 5 minutes or of unknown time: sign in again and repeat. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -2645,6 +2705,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -2682,6 +2752,16 @@
           },
           "401": {
             "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -6539,6 +6619,16 @@
               }
             }
           },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Google sign-in is not set up on this server.",
             "content": {
@@ -6585,6 +6675,16 @@
           },
           "401": {
             "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -6870,7 +6970,7 @@
             }
           },
           "403": {
-            "description": "The signed-in account is a member but not an owner.",
+            "description": "The signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -6963,7 +7063,7 @@
             }
           },
           "403": {
-            "description": "The signed-in account is a member but not an owner.",
+            "description": "The signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7028,7 +7128,7 @@
             }
           },
           "403": {
-            "description": "The signed-in account is a member but not an owner.",
+            "description": "The signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7095,7 +7195,7 @@
             }
           },
           "403": {
-            "description": "The signed-in account is a member but not an owner.",
+            "description": "The signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7399,7 +7499,7 @@
             }
           },
           "403": {
-            "description": "The signed-in account is a member but not an owner.",
+            "description": "The signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7462,7 +7562,7 @@
             }
           },
           "403": {
-            "description": "The signed-in account is a member but not an owner.",
+            "description": "The signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7605,7 +7705,7 @@
             }
           },
           "403": {
-            "description": "The signed-in account is a member but not an owner.",
+            "description": "The signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7690,7 +7790,7 @@
             }
           },
           "403": {
-            "description": "The session\u0027s sign-in is older than 5 minutes or of unknown time (sign in again and repeat), or the signed-in account is a member but not an owner.",
+            "description": "The session\u0027s sign-in is older than 5 minutes or of unknown time (sign in again and repeat), or the signed-in account is a member but not an owner. Or: the request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -9494,6 +9594,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9534,6 +9644,16 @@
           },
           "401": {
             "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -9586,11 +9706,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "phoneName",
+            "in": "query",
+            "description": "What our own mobile app says its phone is called; no other app\u0027s is used.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Who is asking, where the answer goes, what was asked for and the member\u0027s households.",
+            "description": "Who is asking, where the answer goes, what was asked for and the member\u0027s households. For our own mobile app, only the phone\u0027s name.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9611,6 +9739,16 @@
           },
           "401": {
             "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -9665,6 +9803,16 @@
           },
           "401": {
             "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -11764,6 +11912,118 @@
           },
           "404": {
             "description": "There is no such household, or no such stock in its pantry.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phones": {
+      "get": {
+        "tags": [
+          "Phones"
+        ],
+        "summary": "Lists the signed-in member\u0027s own phones, the most recently used first.",
+        "description": "A phone not used for a year is signed out and not listed. Never a token.",
+        "operationId": "ListPhones",
+        "responses": {
+          "200": {
+            "description": "The member\u0027s phones.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PhoneDetail"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phones/{phoneId}": {
+      "delete": {
+        "tags": [
+          "Phones"
+        ],
+        "summary": "Signs one of the member\u0027s own phones out.",
+        "description": "The phone\u0027s tokens stop working at once, and it has to sign in again.",
+        "operationId": "SignOutPhone",
+        "parameters": [
+          {
+            "name": "phoneId",
+            "in": "path",
+            "description": "The phone\u0027s id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The phone is signed out."
+          },
+          "400": {
+            "description": "The request header is missing.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is the mobile app\u0027s (\u0060browser-session-needed\u0060).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The member has no such phone (\u0060no-such-phone\u0060). Another member\u0027s reads the same.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -13926,6 +14186,27 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/server": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Says that this is a Kung Food server and which apps work with it, so an app can ask before anyone signs in.",
+        "operationId": "GetServer",
+        "responses": {
+          "200": {
+            "description": "The product and the API levels.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerDetail"
                 }
               }
             }
@@ -22782,7 +23063,8 @@
           "redirectHost",
           "onlyLoopbackRedirects",
           "requested",
-          "households"
+          "households",
+          "phoneName"
         ],
         "type": "object",
         "properties": {
@@ -22815,6 +23097,13 @@
               "$ref": "#/components/schemas/OAuthHouseholdOption"
             },
             "description": "The households the member belongs to."
+          },
+          "phoneName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Set when our own mobile app asks: what the phone is called. The hosts and names are then empty, and nothing is chosen. Null for any other client."
           }
         },
         "description": "What a member is asked to allow a client that wants to connect."
@@ -23603,6 +23892,37 @@
           }
         },
         "description": "Asks for a link to set a new password to be emailed."
+      },
+      "PhoneDetail": {
+        "required": [
+          "id",
+          "name",
+          "signedInAt",
+          "lastUsedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The sign-in\u0027s id, used to sign the phone out.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What the phone called itself when it signed in."
+          },
+          "signedInAt": {
+            "type": "string",
+            "description": "When it signed in.",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "description": "When the app last renewed its sign-in, which it does at least hourly while used.",
+            "format": "date-time"
+          }
+        },
+        "description": "A phone the member is signed in on with the mobile app."
       },
       "PhotoState": {
         "enum": [
@@ -25857,6 +26177,39 @@
         },
         "description": "The signed-in person\u0027s last view of a recipe."
       },
+      "ServerDetail": {
+        "required": [
+          "product",
+          "apiLevel",
+          "oldestAppLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Always \u0060kung-food\u0060, which tells a Kung Food server from a wrong address."
+          },
+          "apiLevel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Goes up when the API gains something an app will need, or loses something it used.",
+            "format": "int32"
+          },
+          "oldestAppLevel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The lowest level an app may be written for and still work here.",
+            "format": "int32"
+          }
+        },
+        "description": "What this server is, so that an app can tell whether it works here. It holds no version."
+      },
       "SharedCookbookDetail": {
         "required": [
           "id",
@@ -27517,6 +27870,9 @@
       "name": "Pantry"
     },
     {
+      "name": "Phones"
+    },
+    {
       "name": "PrintedCookbooks"
     },
     {
@@ -27539,6 +27895,9 @@
     },
     {
       "name": "Recipes"
+    },
+    {
+      "name": "Server"
     },
     {
       "name": "SharedCookbooks"
