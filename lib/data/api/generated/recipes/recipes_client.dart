@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import '../http_request_options.dart';
 import 'models/recipe_copy_detail.dart' as models show RecipeCopyDetail;
 import 'models/recipe_stamp_item.dart' as models show RecipeStampItem;
+import 'models/recipe_view_detail.dart' as models show RecipeViewDetail;
 
 class RecipesClient {
   RecipesClient(this._transport, {required this.baseUrl, this.prepareRequest});
@@ -158,6 +159,62 @@ class RecipesClient {
                 models.RecipeCopyDetail.fromJson(item as Map<String, Object?>),
           )
           .toList();
+    });
+  }
+
+  /// Records that the signed-in person opened a recipe now.
+  ///
+  /// Only the person's own list carries the time, as `lastViewedAt`. One time is kept for each recipe, the latest.
+  Future<models.RecipeViewDetail> recordRecipeView({
+    Map<String, Object?> extra = const {},
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+
+    /// The household's id.
+    required String householdId,
+
+    /// The recipe's id.
+    required String recipeId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(householdId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(recipeId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(
+      _base +
+          ("/api/households/" +
+              Uri.encodeComponent(householdId) +
+              "/recipes/" +
+              Uri.encodeComponent(recipeId) +
+              "/view"),
+    );
+    final request = http.AbortableRequest(
+      "PUT",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status == 200)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return await convert.utf8.decoder.bind(response.stream).join().then((text) {
+      final Object? value = convert.jsonDecode(text);
+      return models.RecipeViewDetail.fromJson(value as Map<String, Object?>);
     });
   }
 }

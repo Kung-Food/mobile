@@ -73,11 +73,13 @@ server ── sync ──▶ database ──▶ repository ──▶ provider �
 
 Why the recipes are kept as they are: [decision 0021](decisions/0021-every-recipe-on-the-phone.md). What the next list needs:
 
-1. `KitchenDatabases` gives the one database of an account and deletes it. A list adds its tables to `KitchenDatabase`, with `household` in the key, deletes them in `deleteOtherHouseholds`, and queries them in a DAO of its own. Only `data/database/` imports Drift. Drift does not know of a cascade, so a stream over a table that one empties names the parent table in `readsFrom` too.
+1. `KitchenDatabases` gives the one database of an account and deletes it. Closing one waits for the work under way and for the file to be closed, never for a listener of a stream: a page under another has paused its own, and Drift's `close()` would wait for it for ever. A list adds its tables to `KitchenDatabase`, with `household` in the key, deletes them in `deleteOtherHouseholds`, and queries them in a DAO of its own. Only `data/database/` imports Drift. Drift does not know of a cascade, so a stream over a table that one empties names the parent table in `readsFrom` too.
 2. A sync writes through `runIfOpen` and one transaction, and asks in it whether the kitchen is still wanted. So nothing is written after a sign-out or for a household the account has left.
 3. A table keeps the server's JSON, taken from the body with `BodyKeepingClient` once the generated call has read it. A type that needs a new field raises `ServerFit.appLevel` in the same change, and every copy is then read again.
 4. `lib/app` starts `RecipeSyncer` when the app starts, comes to the front, changes kitchen or has a kitchen that is newly to be synced, and a screen when a person pulls it down. What is to be synced is said in one place, `KitchenList.isDue`. Photos are fetched after a sync and are no part of it.
 5. A database that SQLite finds corrupt is replaced by the sync that meets it, or by "Try again" (`RecipeSyncer.repairKitchen`), and a repository is made again for the new one (`KitchenDatabases.watchReplacements`).
+6. A sync may not delete what a person chose on the phone or what only opening a recipe brought: the scale and units of a recipe stay while it does, and its large photo while the photo's version does. So a recipe is written over its row, never removed and added.
+7. `RecipeOpener` does what opening a recipe asks of the server: it says the recipe was viewed and copies the large photo. The tap starts it without waiting, no page needs it to have worked, and a failure is reported and shown nowhere.
 
 ## Kitchens kept apart
 

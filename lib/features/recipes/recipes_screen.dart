@@ -10,15 +10,19 @@ import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/list_status.dart';
 import 'package:kung_food/domain/sync_outcome.dart';
 import 'package:kung_food/features/recipes/filters_sheet.dart';
-import 'package:kung_food/features/recipes/kept_recipes.dart';
 import 'package:kung_food/features/recipes/recipe_chips.dart';
 import 'package:kung_food/features/recipes/recipe_choices.dart';
 import 'package:kung_food/features/recipes/recipe_hits.dart';
 import 'package:kung_food/features/recipes/recipe_row.dart';
 import 'package:kung_food/features/recipes/recipe_words.dart';
 import 'package:kung_food/features/recipes/shown_recipes.dart';
-import 'package:kung_food/features/shared/photo_fetching.dart';
 import 'package:kung_food/features/recipes/sort_sheet.dart';
+import 'package:kung_food/features/shared/cooking_words.dart';
+import 'package:kung_food/features/shared/hand_sync.dart';
+import 'package:kung_food/features/shared/kept_recipes.dart';
+import 'package:kung_food/features/shared/person_colours.dart';
+import 'package:kung_food/features/shared/recipe_link.dart';
+import 'package:kung_food/features/shared/unread_recipes_notice.dart';
 import 'package:kung_food/platform/device_clock.dart';
 import 'package:kung_food/ui/app_button.dart';
 import 'package:kung_food/ui/app_button_variant.dart';
@@ -42,7 +46,7 @@ class RecipesScreen extends ConsumerStatefulWidget {
   final Kitchen kitchen;
 
   /// Opens a recipe's page, over the context given.
-  final void Function(BuildContext context, String title) onOpenRecipe;
+  final void Function(BuildContext context, RecipeLink link) onOpenRecipe;
 
   @override
   ConsumerState<RecipesScreen> createState() => _RecipesScreenState();
@@ -81,36 +85,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     ref.read(recipeChoicesProvider(_kitchen).notifier).clearAll();
   }
 
-  /// Syncs the kitchen as a person asks, with [isRepair] mending its database.
-  /// A sync that threw kept nothing.
-  Future<SyncOutcome> _sync({bool isRepair = false}) async {
-    final syncer = ref.read(recipeSyncerProvider);
-    try {
-      return await (isRepair
-          ? syncer.repairKitchen(_kitchen)
-          : syncer.syncKitchen(_kitchen));
-    } on Object {
-      return const SyncNotKept();
-    } finally {
-      unawaited(fetchPhotosAndReport(syncer));
-    }
-  }
+  Future<SyncOutcome> _sync({bool isRepair = false}) =>
+      syncByHand(ref.read(recipeSyncerProvider), _kitchen, isRepair: isRepair);
 
   /// Syncs the kitchen, and says when that failed.
-  Future<void> _pull() async {
-    final toasts = AppToasts.of(context);
-    final kitchens = ref.read(kitchenRepositoryProvider);
-    final outcome = await _sync();
-    if (describeSyncFailure(outcome) case final words?) toasts.fail(words);
-    // It may be refused because the person has left the household.
-    if (outcome is SyncRefused) {
-      try {
-        await kitchens.refreshServers();
-      } on Object {
-        toasts.fail(AppToasts.didNotWork);
-      }
-    }
-  }
+  Future<void> _pull() => pullKitchen(
+    syncer: ref.read(recipeSyncerProvider),
+    kitchens: ref.read(kitchenRepositoryProvider),
+    toasts: AppToasts.of(context),
+    kitchen: _kitchen,
+  );
 
   /// Opens the kitchen's database again, reads it, and syncs, replacing it if
   /// its file is damaged.
@@ -144,7 +128,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           today: today,
           tones: tones,
           match: shown!.matches[recipe.id],
-          onOpen: () => widget.onOpenRecipe(context, recipe.title),
+          onOpen: () => widget.onOpenRecipe(
+            context,
+            RecipeLink(recipe.id, title: recipe.title),
+          ),
         );
       },
     );
@@ -238,15 +225,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       ref.watch(recipeHitsProvider(_kitchen)),
     ].any((read) => read.hasError);
     if (isUnread) {
-      return [
-        space(
-          AppNotice(
-            'The recipes on this phone could not be read.',
-            actionLabel: 'Try again',
-            onAction: _readAgain,
-          ),
-        ),
-      ];
+      return [space(UnreadRecipesNotice(onTryAgain: _readAgain))];
     }
     return [
       if (progress != null && !isWhole)

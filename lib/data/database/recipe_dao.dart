@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:kung_food/data/database/cookbook_copies.dart';
 import 'package:kung_food/data/database/kitchen_database.dart';
+import 'package:kung_food/data/database/large_photos.dart';
 import 'package:kung_food/data/database/list_choices.dart';
 import 'package:kung_food/data/database/recipe_copies.dart';
 import 'package:kung_food/data/database/recipe_lines.dart';
@@ -16,6 +17,7 @@ part 'recipe_dao.g.dart';
     RecipeCopies,
     RecipeLines,
     RecipePhotos,
+    LargePhotos,
     CookbookCopies,
     RecipeSyncs,
     ListChoices,
@@ -54,8 +56,8 @@ class RecipeDao extends DatabaseAccessor<KitchenDatabase>
     recipeCopies,
   )..where((row) => row.household.equals(household) & row.id.isIn(ids))).go();
 
-  /// Writes a recipe's copy and lines, and deletes its photo unless it is of
-  /// [photoVersion].
+  /// Writes a recipe's copy and lines, and deletes its photos unless they are
+  /// of [photoVersion].
   Future<void> writeRecipe(
     RecipeCopyRow copy,
     List<RecipeLineRow> lines, {
@@ -69,6 +71,14 @@ class RecipeDao extends DatabaseAccessor<KitchenDatabase>
         .go();
     await batch((batch) => batch.insertAll(recipeLines, lines));
     await (delete(recipePhotos)..where((row) {
+          final isThisRecipe =
+              row.household.equals(copy.household) & row.recipe.equals(copy.id);
+          return photoVersion == null
+              ? isThisRecipe
+              : isThisRecipe & row.version.equals(photoVersion).not();
+        }))
+        .go();
+    await (delete(largePhotos)..where((row) {
           final isThisRecipe =
               row.household.equals(copy.household) & row.recipe.equals(copy.id);
           return photoVersion == null

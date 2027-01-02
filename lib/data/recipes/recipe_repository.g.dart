@@ -68,7 +68,7 @@ final class RecipeRepositoryProvider
   }
 }
 
-String _$recipeRepositoryHash() => r'ac8493455eb6f43715b4df35f20fd118005575f3';
+String _$recipeRepositoryHash() => r'1d4030a0d687866e0be232ee92f44a9172739309';
 
 /// Gives the repository of one kitchen's kept recipes.
 

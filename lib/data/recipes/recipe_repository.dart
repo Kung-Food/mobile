@@ -1,19 +1,26 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:kung_food/data/api/generated/api.dart';
 import 'package:kung_food/data/api/read_kept_body.dart';
+import 'package:kung_food/data/database/kitchen_database.dart';
 import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/data/database/recipe_dao.dart';
+import 'package:kung_food/data/recipes/recipe_detail_mapping.dart';
 import 'package:kung_food/data/recipes/recipe_mapping.dart';
+import 'package:kung_food/domain/amount_view.dart';
 import 'package:kung_food/domain/cookbook_entry.dart';
 import 'package:kung_food/domain/kept_copy.dart';
+import 'package:kung_food/domain/kept_recipe.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/match_kind.dart';
 import 'package:kung_food/domain/recipe_entry.dart';
 import 'package:kung_food/domain/recipe_match.dart';
 import 'package:kung_food/domain/recipe_order.dart';
+import 'package:kung_food/domain/scale_choice.dart';
 import 'package:kung_food/domain/search_hit.dart';
 import 'package:kung_food/domain/search_words.dart';
+import 'package:kung_food/kitchen/rational.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'recipe_repository.g.dart';
@@ -31,16 +38,21 @@ Future<RecipeRepository> recipeRepository(Ref ref, Kitchen kitchen) async {
     kitchen.server,
     kitchen.accountId,
   );
-  return RecipeRepository(database.recipeDao, kitchen.householdId);
+  return RecipeRepository(database, kitchen.householdId);
 }
+
+/// The units of a recipe until others are chosen.
+const _usualView = AmountView.us;
 
 /// The recipes of one household as the phone keeps them.
 class RecipeRepository {
-  RecipeRepository(this._dao, this._household);
+  RecipeRepository(this._database, this._household);
 
-  final RecipeDao _dao;
+  final KitchenDatabase _database;
   final String _household;
   final Map<String, (String, RecipeEntry)> _entries = {};
+
+  RecipeDao get _dao => _database.recipeDao;
 
   /// Gives the copy as it is, and again after each change.
   Stream<KeptCopy> watchCopy() => _dao.watchCopy(_household).map((copy) {
@@ -69,14 +81,86 @@ class RecipeRepository {
 
   /// Gives the list photo of one version of a recipe's, or null while it is
   /// not on the phone.
-  Stream<Uint8List?> watchPhoto(String recipeId, String version) async* {
-    final photos = _dao.watchPhoto(_household, recipeId, version);
-    await for (final bytes in photos) {
-      yield bytes;
-      // The photo of a version does not change.
-      if (bytes != null) return;
-    }
+  Stream<Uint8List?> watchPhoto(String recipeId, String version) =>
+      _readUntilThere(_dao.watchPhoto(_household, recipeId, version));
+
+  /// Gives a recipe as the phone has it, and again when its stamp changes.
+  Stream<KeptRecipe> watchRecipe(String recipeId) {
+    (String, KeptRecipe)? decoded;
+    return _database.recipePageDao
+        .watchCopy(_household, recipeId)
+        .map((found) {
+          final copy = found.copy;
+          if (copy == null) {
+            return RecipeNotKept(isCopyWhole: found.isSynced);
+          }
+          if (decoded case (final stamp, final kept) when stamp == copy.stamp) {
+            return kept;
+          }
+          final kept = _decodeRecipe(copy);
+          decoded = (copy.stamp, kept);
+          return kept;
+        })
+        .distinct(
+          (a, b) =>
+              identical(a, b) ||
+              a is RecipeNotKept &&
+                  b is RecipeNotKept &&
+                  a.isCopyWhole == b.isCopyWhole,
+        );
   }
+
+  /// Gives the names of the cookbooks a recipe is in, in the server's order.
+  Stream<List<String>> watchCookbookNames(String recipeId) => _database
+      .recipePageDao
+      .watchCookbooksWith(_household, recipeId)
+      .map((rows) {
+        if (rows.isEmpty) return const [];
+        final recipe = readKeptBody(rows.first.recipe, RecipeListItem.fromJson);
+        final ids = {...?recipe?.cookbookIds};
+        return [
+          for (final row in rows)
+            if (_readCookbook(row.cookbook) case final cookbook?
+                when ids.contains(cookbook.id))
+              cookbook.name,
+        ];
+      });
+
+  /// Gives the scale and units of a recipe: those kept for it, or else 1 in
+  /// the units chosen last.
+  Stream<ScaleChoice> watchChoice(String recipeId) =>
+      _database.recipePageDao.watchChoice(_household, recipeId).map((kept) {
+        final views = AmountView.values.asNameMap();
+        return ScaleChoice(
+          readScale(kept.scale ?? '') ?? Rational.one,
+          views[kept.view] ?? views[kept.lastView] ?? _usualView,
+        );
+      });
+
+  /// Keeps the scale and units of a recipe's page, the units also as those
+  /// chosen last. Dropped after a sign-out.
+  Future<void> keepChoice(
+    String recipeId, {
+    required Rational scale,
+    required AmountView view,
+  }) => _database.runIfOpen(
+    () => _database.transaction(() async {
+      await _database.recipePageDao.writeChoice(
+        _household,
+        recipeId,
+        scale: '$scale',
+        view: view.name,
+      );
+      return true;
+    }),
+  );
+
+  /// Gives the large photo of one version of a recipe's, or null while it is
+  /// not on the phone.
+  Stream<Uint8List?> watchLargePhoto(String recipeId, String version) =>
+      _readUntilThere(
+        _database.recipePageDao.watchLargePhoto(_household, recipeId, version),
+      );
 
   Stream<RecipeOrder> watchOrder() => _dao
       .watchRecipeOrder(_household)
@@ -112,6 +196,38 @@ class RecipeRepository {
               ),
           ],
         );
+  }
+
+  /// Gives what [photos] gives until the photo is there, as that of a version
+  /// does not change.
+  Stream<Uint8List?> _readUntilThere(Stream<Uint8List?> photos) async* {
+    await for (final bytes in photos) {
+      yield bytes;
+      if (bytes != null) return;
+    }
+  }
+
+  /// Decodes a copy for its page, with its title alone when this app cannot
+  /// read it.
+  KeptRecipe _decodeRecipe(RecipeCopyRow copy) {
+    final recipe = readKeptBody(
+      copy.recipe,
+      (json) => mapRecipe(RecipeDetail.fromJson(json)),
+    );
+    if (recipe != null) return RecipeKept(recipe);
+    return RecipeUnreadable(_readTitle(copy.listing));
+  }
+
+  /// Reads the title of a list item, also of one that is not understood.
+  String? _readTitle(String listing) {
+    try {
+      return switch (jsonDecode(listing)) {
+        {'title': final String title} => title,
+        _ => null,
+      };
+    } on FormatException {
+      return null;
+    }
   }
 
   /// Decodes a recipe, unless the one with this stamp is decoded already. Gives

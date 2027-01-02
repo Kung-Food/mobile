@@ -2,11 +2,12 @@ package dev.kungfood.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** Shows the app, and opens its sign-in page when Dart asks. */
+/** Shows the app, and opens its sign-in page and holds the screen on when Dart asks. */
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
 
@@ -29,7 +30,7 @@ class MainActivity : FlutterActivity() {
         outState.putBoolean(EXPECTING, pending != null || isExpecting)
     }
 
-    /** Answers Dart's channel for the sign-in page. */
+    /** Answers Dart's channels for the sign-in page and the screen. */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.kungfood.app/sign_in")
@@ -37,6 +38,20 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "open" -> openSignInPage(call.arguments as String, result)
                     "takeRedirect" -> if (isExpecting) asker = result else giveUnclaimed(result)
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.kungfood.app/screen")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "keepOn" -> {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(null)
+                    }
+                    "letSleep" -> {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

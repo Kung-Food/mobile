@@ -30,6 +30,9 @@ class FakeServer {
   /// The recipes of each household, the last saved first.
   final Map<String, List<FakeRecipe>> recipes = {};
 
+  /// The ids of the recipes recorded as opened, in order.
+  final List<String> viewed = [];
+
   /// The cookbooks of each household: id and name.
   final Map<String, List<(String, String)>> cookbooks = {};
 
@@ -139,10 +142,16 @@ class FakeServer {
   /// Answers what is asked of one household.
   http.Response _routeHousehold(SentRequest request) {
     final parts = request.url.pathSegments;
-    if (request.method != 'GET' ||
+    final isViewing =
+        request.method == 'PUT' && parts.length == 6 && parts[5] == 'view';
+    if ((request.method != 'GET' && !isViewing) ||
         parts.length < 4 ||
         !households.containsKey(parts[2])) {
       return http.Response('Not found', 404);
+    }
+    if (isViewing) {
+      viewed.add(parts[4]);
+      return _answerJson({'lastViewedAt': clock.time.toIso8601String()});
     }
     final kept = recipes[parts[2]] ?? const <FakeRecipe>[];
     switch (parts.sublist(3)) {

@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/recipe_filters.dart';
 import 'package:kung_food/domain/recipe_order.dart';
-import 'package:kung_food/features/recipes/kept_recipes.dart';
 import 'package:kung_food/features/recipes/recipe_choices.dart';
 import 'package:kung_food/features/recipes/recipe_words.dart';
 import 'package:kung_food/features/recipes/shown_recipes.dart';
+import 'package:kung_food/features/shared/cooking_words.dart';
+import 'package:kung_food/features/shared/kept_recipes.dart';
+import 'package:kung_food/features/shared/person_colours.dart';
 import 'package:kung_food/ui/app_chip.dart';
 
 /// A chip for each filter that is on and for an order that is not the usual

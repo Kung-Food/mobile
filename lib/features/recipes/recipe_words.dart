@@ -4,24 +4,8 @@ import 'package:kung_food/domain/match_kind.dart';
 import 'package:kung_food/domain/recipe_entry.dart';
 import 'package:kung_food/domain/recipe_match.dart';
 import 'package:kung_food/domain/recipe_order.dart';
-import 'package:kung_food/domain/sync_outcome.dart';
 import 'package:kung_food/domain/time_since.dart';
-import 'package:kung_food/domain/verdict_kind.dart';
-
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+import 'package:kung_food/features/shared/cooking_words.dart';
 
 /// Says a recipe's time and when it was last cooked, as its row does.
 String describeRecipeLine(RecipeEntry recipe, {required DateTime today}) {
@@ -34,24 +18,6 @@ String describeRecipeLine(RecipeEntry recipe, {required DateTime today}) {
     final minutes => '${describeMinutes(minutes)} · $cooked',
   };
 }
-
-/// Says "45 min", "1 hr 30 min" or "2 hr".
-String describeMinutes(int minutes) {
-  final hours = minutes ~/ 60;
-  final rest = minutes % 60;
-  if (hours == 0) return '$rest min';
-  return rest == 0 ? '$hours hr' : '$hours hr $rest min';
-}
-
-/// Says how long ago a day was.
-String describeTimeSince(TimeSince since) => switch (since) {
-  SinceToday() => 'today',
-  SinceYesterday() => 'yesterday',
-  SinceDays(:final days) => '$days days ago',
-  SinceWeeks(:final weeks) => '$weeks weeks ago',
-  SinceDate(:final date) =>
-    'on ${date.day} ${_months[date.month - 1]} ${date.year}',
-};
 
 /// Says what a search or the filters show, as the web does.
 String describeListStatus(ListStatus status) => switch (status) {
@@ -77,10 +43,6 @@ String describeOrder(RecipeOrder? order) => switch (order) {
   RecipeOrder.liked => 'Best liked',
   RecipeOrder.quickest => 'Quickest',
 };
-
-/// Says what a person thought, for a screen reader.
-String describeVerdict(String name, VerdictKind verdict) =>
-    '$name ${verdict.name} it';
 
 /// Says where a search found a recipe.
 String describeMatch(RecipeMatch match) {
@@ -110,11 +72,3 @@ String describeLeftOut(int count) =>
 String describeCopyProgress(KeptCopy progress) => progress.total == 0
     ? 'Getting your recipes…'
     : 'Getting your recipes: ${progress.kept} of ${progress.total}.';
-
-/// Says why a sync got no recipes, null when it did not fail.
-String? describeSyncFailure(SyncOutcome? outcome) => switch (outcome) {
-  SyncNotReached(:final host) => 'Could not reach $host.',
-  SyncRefused(:final host) => '$host did not give your recipes.',
-  SyncNotKept() => 'Could not keep your recipes on this phone. It may be full.',
-  SyncCompleted() || SyncNotNeeded() || null => null,
-};

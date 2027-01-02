@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kung_food/app/open_page.dart';
 import 'package:kung_food/app/placeholder_page.dart';
 import 'package:kung_food/app/server_notices.dart';
@@ -7,23 +8,27 @@ import 'package:kung_food/app/shell_tab.dart';
 import 'package:kung_food/app/tab_page_route.dart';
 import 'package:kung_food/app/tab_scope.dart';
 import 'package:kung_food/app/tonight_page.dart';
+import 'package:kung_food/data/recipes/recipe_opener.dart';
 import 'package:kung_food/domain/kitchen.dart';
+import 'package:kung_food/features/recipe/recipe_screen.dart';
 import 'package:kung_food/features/recipes/recipes_screen.dart';
+import 'package:kung_food/features/shared/recipe_link.dart';
+import 'package:kung_food/features/shared/recipe_opening.dart';
 import 'package:kung_food/ui/app_tab_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The five tabs, each with its own pages, which are kept while another tab is
 /// shown.
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.kitchen, super.key});
 
   final Kitchen kitchen;
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   final Map<ShellTab, GlobalKey<NavigatorState>> _navigators = {
     for (final tab in ShellTab.values) tab: GlobalKey<NavigatorState>(),
   };
@@ -93,11 +98,31 @@ class _AppShellState extends State<AppShell> {
     ShellTab.tonight => TonightPage(kitchen: widget.kitchen),
     ShellTab.recipes => RecipesScreen(
       kitchen: widget.kitchen,
-      onOpenRecipe: (context, title) =>
-          openPage(context, (_) => PlaceholderPage(title: title)),
+      onOpenRecipe: _openRecipe,
     ),
     _ => PlaceholderPage(title: tab.title),
   };
+
+  /// Opens a recipe's page, and has the opening told and its photo kept.
+  void _openRecipe(BuildContext context, RecipeLink link) {
+    unawaited(
+      openRecipeAndReport(
+        ref.read(recipeOpenerProvider),
+        widget.kitchen,
+        link.id,
+      ),
+    );
+    openPage(
+      context,
+      (_) => RecipeScreen(
+        kitchen: widget.kitchen,
+        recipeId: link.id,
+        title: link.title,
+        startScale: link.startScale,
+        onOpenRecipe: _openRecipe,
+      ),
+    );
+  }
 
   /// Notes whether back has something to do in a tab.
   void _rememberBack(ShellTab tab, {required bool canHandle}) {

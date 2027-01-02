@@ -17,5 +17,6 @@ import UIKit
     let messenger = engineBridge.applicationRegistrar.messenger()
     signInChannel.register(on: messenger)
     FilesChannel.register(on: messenger)
+    ScreenChannel.register(on: messenger)
   }
 }

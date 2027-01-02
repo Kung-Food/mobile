@@ -4,16 +4,17 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Epic A, and slices 1 to 3 of epic B:
+Epic A, and slices 1 to 4 of epic B:
 
 - An app that starts on both phones, with its checks, builds and licence permission.
 - The look, the five tabs (all but Recipes with an empty screen), and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have.
 - In the server: `/api` accepts the app's sign-in, and `GET /api/server` says what a server is.
 - Connect, sign in and switch: a server's address, sign-in on its own page, the list of servers and kitchens, sign-out, and what is said when a sign-in has ended or an update is needed ([decision 0016](decisions/0016-signing-in-to-a-server.md)).
 - [The API client](architecture.md#the-api-client), generated for the operations the app uses.
-- [The Kitchen engine](architecture.md#the-kitchen-engine) in Dart, which passes the golden rows of the parts it has. No screen uses it yet.
+- [The Kitchen engine](architecture.md#the-kitchen-engine) in Dart, which passes the golden rows of the parts it has.
 - Every recipe of every kitchen on the phone, with its list photo and the cookbooks' names ([decision 0021](decisions/0021-every-recipe-on-the-phone.md)), and the rules of the list's search, filters and sort.
-- The Recipes tab: the list with its search, filters and sort, read from the phone, and what it says while the first copy runs or there is no connection. A recipe does not open yet.
+- The Recipes tab: the list with its search, filters and sort, read from the phone, and what it says while the first copy runs or there is no connection.
+- A recipe's page, read from the phone: facts, food warnings and the note from last time; ingredients, instructions, notes and nutrition; scaling by servings, by what there is and to a pan, in US, metric or weight, kept for each recipe; the screen stays on while it is shown. Cook history, and finding ingredients a step names without a link, are not built.
 
 [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 
@@ -94,7 +95,7 @@ Why: [server ADR 0680](https://github.com/Kung-Food/kung-food/blob/main/doc/deci
 - **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries, imports and new recipes need the same.
 - **The server gives each recipe a stamp**, and up to 50 copies at once ([server ADR 0689](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0689-a-stamp-for-each-recipe.md)). A stamp also moves with the last cook, food warnings and nutrition, which change without a new recipe version.
 - **A draft remembers the version it was made from.** Saving uses the conflict answer the editor has today.
-- **Photos**: list size for every recipe, kept in the database; the large one once opened (not built). WebP, since Flutter does not promise AVIF.
+- **Photos**: list size for every recipe, kept in the database; the large one once opened, for the last 100 recipes opened. WebP, since Flutter does not promise AVIF.
 - **Live changes** use the existing hub with the token in the header, while the app is open.
 
 ## Look
@@ -159,13 +160,13 @@ One pull request each. A slice gets its own issue, with scenarios, when it start
 1. **The Kitchen engine in Dart**, on the golden fixtures.
 2. **Server: a stamp for each recipe.** The stamps, and copies of many recipes at once.
 3. **The copy on the phone and the recipes list.** Sync, photos, search, tags, filters.
-4. **A recipe.** Scale, units, history, food warnings, notes.
+4. **A recipe.** Scale, units, food warnings, notes.
 5. **Shopping list.** Live, the queue, by type or by dinner, putting away.
 6. **Pantry.** Use first, one tap to change a state, add by typing, the queue. **Server:** adds safe to repeat.
 7. **Cookbooks.** Shelf, sections, add and move a recipe.
 8. **Tonight and the week.** See, place, move, skip, send to the list, Suggest.
-9. **Cook mode.** Steps, screen on, timers that ring when locked, "How was it?", "What is left?". **Server:** cook log entries safe to repeat.
-10. **Recipe editor.** New and edit, photo, drafts, the save conflict. **Server:** new recipes safe to repeat.
+9. **Cook mode.** Steps, screen on, timers that ring when locked, "How was it?", "What is left?", the cook history, and finding ingredients a step names without a link. **Server:** cook log entries safe to repeat.
+10. **Recipe editor.** New and edit, photo, drafts, the save conflict, versions. **Server:** new recipes safe to repeat.
 11. **Menus.** The list, dishes, and the timeline that ends at the serving time.
 12. **Journeys on an emulator** in CI: sign in, shop offline, cook, edit.
 

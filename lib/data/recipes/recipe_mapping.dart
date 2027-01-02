@@ -15,12 +15,12 @@ RecipeEntry mapRecipeEntry(RecipeListItem item) {
     lastViewedAt: item.lastViewedAt,
     lastCookedOn: switch (item.lastCookedOn) {
       null => null,
-      final day => DateTime.parse('${day}T00:00:00Z'),
+      final day => parseDay(day),
     },
     totalMinutes: item.totalMinutes,
     verdicts: [
       for (final verdict in item.verdicts ?? const <RecipeListVerdictDetail>[])
-        if (_mapKind(verdict.verdict) case final kind?)
+        if (mapVerdictKind(verdict.verdict) case final kind?)
           RecipeVerdict(
             eaterId: verdict.eaterId,
             eaterName: verdict.eaterName,
@@ -32,8 +32,11 @@ RecipeEntry mapRecipeEntry(RecipeListItem item) {
   );
 }
 
+/// Reads a day of the server, such as "2026-12-20", as its midnight UTC.
+DateTime parseDay(String day) => DateTime.parse('${day}T00:00:00Z');
+
 /// Gives the verdict, or null for one a newer server has.
-VerdictKind? _mapKind(CookLogVerdictKind kind) => switch (kind) {
+VerdictKind? mapVerdictKind(CookLogVerdictKind kind) => switch (kind) {
   CookLogVerdictKind.loved => VerdictKind.loved,
   CookLogVerdictKind.liked => VerdictKind.liked,
   CookLogVerdictKind.tolerated => VerdictKind.tolerated,

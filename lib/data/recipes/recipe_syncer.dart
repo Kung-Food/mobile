@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:kung_food/data/database/kitchen_database.dart';
 import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/data/kitchens/kitchen_store.dart';
+import 'package:kung_food/data/recipes/open_due_database.dart';
 import 'package:kung_food/data/recipes/recipe_sync.dart';
 import 'package:kung_food/data/session/sign_in_sessions.dart';
-import 'package:kung_food/data/session/token_store.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/server_fit.dart';
 import 'package:kung_food/domain/sync_outcome.dart';
@@ -75,7 +75,12 @@ class RecipeSyncer {
   Future<SyncOutcome> repairKitchen(Kitchen kitchen) async {
     final outcome = await syncKitchen(kitchen);
     if (outcome is! SyncCompleted) return outcome;
-    final database = await _openDueDatabase(kitchen);
+    final database = await openDueDatabase(
+      _store,
+      _sessions,
+      _databases,
+      kitchen,
+    );
     if (database == null || await _checkIsSound(database)) return outcome;
     await _databases.replaceDatabase(
       kitchen.server,
@@ -166,7 +171,12 @@ class RecipeSyncer {
         for (final kitchen in list.listDueKitchens()) {
           if (_arePhotosAsked) break;
           try {
-            final database = await _openDueDatabase(kitchen);
+            final database = await openDueDatabase(
+              _store,
+              _sessions,
+              _databases,
+              kitchen,
+            );
             if (database == null) continue;
             await _buildSync(
               kitchen,
@@ -193,7 +203,12 @@ class RecipeSyncer {
     Future<SyncOutcome> Function(KitchenDatabase database) work,
   ) async {
     for (var isReplaced = false; ; isReplaced = true) {
-      final database = await _openDueDatabase(kitchen);
+      final database = await openDueDatabase(
+        _store,
+        _sessions,
+        _databases,
+        kitchen,
+      );
       if (database == null) return null;
       try {
         return await work(database);
@@ -206,19 +221,6 @@ class RecipeSyncer {
         );
       }
     }
-  }
-
-  /// Gives the database of a kitchen, null when it is not to be synced.
-  Future<KitchenDatabase?> _openDueDatabase(Kitchen kitchen) async {
-    final key = TokenStore.buildKey(kitchen.server, kitchen.accountId);
-    final generation = _sessions.locks.readGeneration(key);
-    final list = await _store.readKitchens();
-    // No await from here to the database: a sign-out meanwhile has deleted it.
-    if (!list.isDue(kitchen) ||
-        _sessions.locks.readGeneration(key) != generation) {
-      return null;
-    }
-    return _databases.openDatabase(kitchen.server, kitchen.accountId);
   }
 
   /// Makes the sync of one kitchen.

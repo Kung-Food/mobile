@@ -15,6 +15,12 @@ import 'package:kung_food/ui/app_picture_row.dart';
 import 'package:kung_food/ui/app_row.dart';
 import 'package:kung_food/ui/app_search_field.dart';
 import 'package:kung_food/ui/app_sheet.dart';
+import 'package:kung_food/ui/app_link.dart';
+import 'package:kung_food/ui/app_linked_text.dart';
+import 'package:kung_food/ui/app_stepper.dart';
+import 'package:kung_food/ui/app_tabs.dart';
+import 'package:kung_food/ui/app_tag.dart';
+import 'package:kung_food/ui/app_tappable.dart';
 import 'package:kung_food/ui/app_text.dart';
 import 'package:kung_food/ui/app_text_field.dart';
 import 'package:kung_food/ui/app_toasts.dart';
@@ -54,6 +60,7 @@ class GalleryScreen extends StatelessWidget {
       ..._buildListControls(context),
       ..._buildRows(context),
       ..._buildAccounts(context),
+      ..._buildRecipeControls(context),
       ..._buildSheet(context),
       ..._buildToasts(context),
       ..._buildCovers(context),
@@ -221,6 +228,45 @@ class GalleryScreen extends StatelessWidget {
     borderRadius: BorderRadius.circular(8),
     child: SizedBox(width: 56, height: 42, child: AppCover(title: title)),
   );
+
+  /// Builds the controls of a recipe: tabs, a stepper, a link, tags, a button
+  /// that opens choices and a notice said with care.
+  List<Widget> _buildRecipeControls(BuildContext context) => [
+    _buildHeading(context, 'Recipe'),
+    const _TabsAndStepper(),
+    AppLink(label: 'kitchen.example.com', onTap: () async {}),
+    AppLinkedText(
+      pieces: [
+        ('Rinse ', null),
+        ('the beans', () => AppToasts.of(context).say('2 cups beans')),
+        ('.', null),
+      ],
+    ),
+    const Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [AppTag('Baking'), AppTag('Freezes well')],
+    ),
+    const SizedBox(height: 8),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: AppButton(
+        label: 'Metric',
+        variant: AppButtonVariant.secondary,
+        trailingIcon: AppIcon.expand,
+        onTap: () async {},
+      ),
+    ),
+    const SizedBox(height: 8),
+    const AppNotice('Contains okra: Robin does not eat it.', isCaution: true),
+    AppTappable(
+      onTap: () => AppToasts.of(context).say('Pizza dough'),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(vertical: 14),
+        child: Text('Recipe: Pizza dough, at ½×'),
+      ),
+    ),
+  ];
 
   /// Builds the button that opens a long sheet.
   List<Widget> _buildSheet(BuildContext context) => [
@@ -466,6 +512,42 @@ class _SearchAndFiltersState extends State<_SearchAndFilters> {
         label: 'Never cooked',
         isChosen: _isChosen,
         onChanged: (_) => _toggle(),
+      ),
+    ],
+  );
+}
+
+/// Tabs and a stepper that work.
+class _TabsAndStepper extends StatefulWidget {
+  const _TabsAndStepper();
+
+  @override
+  State<_TabsAndStepper> createState() => _TabsAndStepperState();
+}
+
+class _TabsAndStepperState extends State<_TabsAndStepper> {
+  int _tab = 0;
+  int _servings = 4;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AppTabs(
+        labels: const ['Ingredients', 'Instructions', 'Notes', 'Nutrition'],
+        current: _tab,
+        onSelect: (tab) => setState(() => _tab = tab),
+      ),
+      const SizedBox(height: 8),
+      AppStepper(
+        label: 'Servings',
+        unit: 'servings',
+        value: '$_servings',
+        onFewer: _servings > 1 ? () async => setState(() => _servings--) : null,
+        onMore: () async => setState(() => _servings++),
+        onTyped: (_) {},
+        onEntered: (typed) =>
+            setState(() => _servings = int.tryParse(typed) ?? _servings),
       ),
     ],
   );

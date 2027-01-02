@@ -63,6 +63,7 @@ const folderRules = {
       'package:objective_c/objective_c.dart',
       'package:path_provider/path_provider.dart',
       'package:riverpod_annotation/riverpod_annotation.dart',
+      'package:url_launcher/url_launcher.dart',
     },
     dartLibraries: {'dart:async', 'dart:io', 'dart:typed_data'},
   ),

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kung_food/domain/cookbook_entry.dart';
 import 'package:kung_food/domain/recipe_filters.dart';
-import 'package:kung_food/features/recipes/kept_recipes.dart';
+import 'package:kung_food/features/shared/kept_recipes.dart';
 import 'package:kung_food/features/recipes/recipe_choices.dart';
 import 'package:kung_food/features/recipes/shown_recipes.dart';
 

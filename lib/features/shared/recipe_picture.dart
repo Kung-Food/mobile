@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/recipe_entry.dart';
-import 'package:kung_food/features/recipes/kept_recipes.dart';
+import 'package:kung_food/features/shared/kept_recipes.dart';
 import 'package:kung_food/ui/app_photo.dart';
 
 /// A recipe's photo as it arrives. Only this is built again when it does.

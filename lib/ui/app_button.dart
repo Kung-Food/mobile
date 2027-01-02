@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:kung_food/ui/app_button_variant.dart';
 import 'package:kung_food/ui/app_icon.dart';
 import 'package:kung_food/ui/app_look.dart';
@@ -13,6 +15,7 @@ class AppButton extends StatelessWidget {
     required this.onTap,
     this.variant = AppButtonVariant.primary,
     this.icon,
+    this.trailingIcon,
     this.fullWidth = false,
     this.count = 0,
     this.readAs,
@@ -26,6 +29,9 @@ class AppButton extends StatelessWidget {
 
   final AppButtonVariant variant;
   final AppIcon? icon;
+
+  /// An icon after the words, such as the arrow of a button that opens choices.
+  final AppIcon? trailingIcon;
   final bool fullWidth;
 
   /// A number shown in a circle after the label, when above 0.
@@ -33,6 +39,20 @@ class AppButton extends StatelessWidget {
 
   /// What a screen reader says in place of the words on the button.
   final String? readAs;
+
+  /// Gives how wide a button with these words and an icon after them is.
+  static double measureWidth(BuildContext context, String label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: AppText.read(context).strongBody),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    // The sides, the gap and the icon.
+    return max(48, width.ceilToDouble() + 16 + 16 + 4 + 16);
+  }
 
   @override
   Widget build(BuildContext context) => AppTap(
@@ -81,6 +101,10 @@ class AppButton extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Flexible(child: Text(label, textAlign: TextAlign.center)),
+                  if (trailingIcon case final icon?) ...[
+                    const SizedBox(width: 4),
+                    Icon(icon.data, size: 16),
+                  ],
                   if (count > 0) ...[
                     const SizedBox(width: 6),
                     DecoratedBox(

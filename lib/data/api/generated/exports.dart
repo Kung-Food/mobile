@@ -46,6 +46,7 @@ export 'recipes/models/recipe_match_kind.dart';
 export 'recipes/models/recipe_provenance_detail.dart';
 export 'recipes/models/recipe_source_kind.dart';
 export 'recipes/models/recipe_stamp_item.dart';
+export 'recipes/models/recipe_view_detail.dart';
 export 'recipes/models/shared_recipe_marks_detail.dart';
 export 'recipes/models/step_detail.dart';
 export 'recipes/models/step_group_detail.dart';

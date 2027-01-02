@@ -5,6 +5,7 @@ import 'package:kung_food/domain/recipe_match.dart';
 import 'package:kung_food/domain/recipe_order.dart';
 import 'package:kung_food/domain/verdict_kind.dart';
 import 'package:kung_food/features/recipes/recipe_words.dart';
+import 'package:kung_food/features/shared/cooking_words.dart';
 
 import '../../support/build_entry.dart';
 
