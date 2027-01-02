@@ -3,12 +3,18 @@ import 'package:kung_food/domain/food_warning.dart';
 import 'package:kung_food/domain/nutrient.dart';
 import 'package:kung_food/domain/nutrient_kind.dart';
 import 'package:kung_food/domain/nutrition.dart';
+import 'package:kung_food/domain/recipe.dart';
 import 'package:kung_food/domain/recipe_line.dart';
 import 'package:kung_food/domain/recipe_yield.dart';
+import 'package:kung_food/domain/servings.dart';
+import 'package:kung_food/domain/time_fact.dart';
 import 'package:kung_food/domain/shown_amount.dart';
 import 'package:kung_food/domain/amount_view.dart';
 import 'package:kung_food/domain/pan_reading.dart';
 import 'package:kung_food/domain/time_kind.dart';
+import 'package:kung_food/domain/time_since.dart';
+import 'package:kung_food/domain/weight_bridge.dart';
+import 'package:kung_food/features/shared/cooking_words.dart';
 import 'package:kung_food/features/shared/day_words.dart';
 import 'package:kung_food/kitchen/display_amount.dart';
 import 'package:kung_food/kitchen/display_form.dart';
@@ -110,10 +116,7 @@ String speakEstimate(String text) {
 String describeFoodWarning(FoodWarning warning) {
   final FoodWarning(:foodName, :eaterNames, :isAllergy) = warning;
   final isMany = eaterNames.length > 1;
-  final names = isMany
-      ? '${eaterNames.sublist(0, eaterNames.length - 1).join(', ')} and '
-            '${eaterNames.last}'
-      : eaterNames.join();
+  final names = _joinNames(eaterNames);
   final reason = isAllergy
       ? '${isMany ? 'are' : 'is'} allergic'
       : '${isMany ? 'do' : 'does'} not eat it';
@@ -203,4 +206,74 @@ String describeWrittenAmountLine(RecipeLine line) {
       : AmountView.us;
   final amount = describeShownAmount(line, Rational.one, view).text;
   return '$amount ${describeLineLabel(line)}'.trim();
+}
+
+/// Joins names as a sentence does: "A, B and C".
+String _joinNames(List<String> names) => names.length > 1
+    ? '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}'
+    : names.join();
+
+/// Says which cookbooks a recipe is in.
+String describeCookbooks(List<String> names) => 'In ${_joinNames(names)}';
+
+/// Says the facts of a recipe at a scale on one line, empty when there is
+/// none.
+String describeRecipeFacts(
+  Recipe recipe,
+  Rational factor, {
+  required DateTime today,
+}) {
+  final yieldFact = switch (recipe.recipeYield) {
+    null => null,
+    final it => buildYieldFact(it, factor),
+  };
+  final servings = recipe.recipeYield?.amount;
+  return [
+    if (yieldFact != null)
+      '${yieldFact.label} ${yieldFact.text}'
+    else if (servings != null)
+      '${describeServingsLabel(recipe.recipeYield!)} '
+          '${formatServingsInput(servings * factor)}',
+    for (final fact in listTimeFacts(
+      prep: recipe.prepMinutes,
+      cook: recipe.cookMinutes,
+      total: recipe.totalMinutes,
+    ))
+      '${describeTimeKind(fact.kind)} ${describeMinutes(fact.minutes)}',
+    if (recipe.cookSummary case final cooked?)
+      'cooked ${describeTimeSince(measureTimeSince(cooked.lastCookedOn, today))}',
+  ].join(' · ');
+}
+
+/// Says what line of another recipe a line is, and at what scale, null when
+/// the line gives none.
+String describeLinkedRecipe(String title, Rational? factor) => factor == null
+    ? 'Recipe: $title · Not scaled'
+    : 'Recipe: $title, at ${formatFactor(factor)}';
+
+/// Names the units amounts are shown in.
+String describeView(AmountView view) => switch (view) {
+  AmountView.us => 'US',
+  AmountView.metric => 'Metric',
+  AmountView.grams => 'Grams',
+  AmountView.ounces => 'Ounces',
+};
+
+/// Says that a factor is past what a recipe can be scaled by.
+String describeOutOfRange() =>
+    'That is more than 100 times the recipe, or less than a hundredth of it.';
+
+/// Says what a scale worked out from a line comes to, and by what weight.
+String describeScaling(Rational factor, WeightBridge bridge) {
+  final weight = switch (bridge) {
+    LineWeightBridge(:final text) => ", taking the recipe's amount as $text",
+    NoBridge() || AskedWeightBridge() => '',
+  };
+  return 'Scales the recipe by ${formatFactor(factor)}$weight.';
+}
+
+/// Says that an assistant saved a recipe, and with what token.
+String describeAssistant(String tokenName, {required bool hasUrl}) {
+  final token = tokenName.isEmpty ? '' : ' (token: $tokenName)';
+  return 'Saved by an assistant$token${hasUrl ? ' from' : ''}';
 }

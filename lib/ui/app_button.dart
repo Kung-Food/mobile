@@ -13,6 +13,7 @@ class AppButton extends StatelessWidget {
     required this.onTap,
     this.variant = AppButtonVariant.primary,
     this.icon,
+    this.trailingIcon,
     this.fullWidth = false,
     this.count = 0,
     this.readAs,
@@ -26,6 +27,9 @@ class AppButton extends StatelessWidget {
 
   final AppButtonVariant variant;
   final AppIcon? icon;
+
+  /// An icon after the words, such as the arrow of a button that opens choices.
+  final AppIcon? trailingIcon;
   final bool fullWidth;
 
   /// A number shown in a circle after the label, when above 0.
@@ -81,6 +85,10 @@ class AppButton extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Flexible(child: Text(label, textAlign: TextAlign.center)),
+                  if (trailingIcon case final icon?) ...[
+                    const SizedBox(width: 4),
+                    Icon(icon.data, size: 16),
+                  ],
                   if (count > 0) ...[
                     const SizedBox(width: 6),
                     DecoratedBox(

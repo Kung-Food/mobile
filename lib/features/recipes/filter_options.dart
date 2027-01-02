@@ -1,7 +1,7 @@
 import 'package:kung_food/domain/cookbook_entry.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/tag_count.dart';
-import 'package:kung_food/features/recipes/kept_recipes.dart';
+import 'package:kung_food/features/shared/kept_recipes.dart';
 import 'package:kung_food/features/recipes/shown_recipes.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

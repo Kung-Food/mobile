@@ -18,6 +18,9 @@ class AppPhoto extends StatelessWidget {
       fit: BoxFit.cover,
       gaplessPlayback: true,
       excludeFromSemantics: true,
+      // The cover stands until the photo is decoded, so nothing flashes.
+      frameBuilder: (context, image, frame, wasLoaded) =>
+          frame == null && !wasLoaded ? AppCover(title: title) : image,
       errorBuilder: (context, error, stack) => AppCover(title: title),
     ),
   };

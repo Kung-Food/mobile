@@ -1,10 +1,10 @@
 import 'package:kung_food/domain/kitchen.dart';
-import 'package:kung_food/domain/person.dart';
 import 'package:kung_food/domain/recipe_entry.dart';
 import 'package:kung_food/domain/recipe_filters.dart';
 import 'package:kung_food/domain/recipe_match.dart';
 import 'package:kung_food/domain/recipe_order.dart';
-import 'package:kung_food/features/recipes/kept_recipes.dart';
+import 'package:kung_food/features/shared/kept_recipes.dart';
+import 'package:kung_food/features/shared/person_colours.dart';
 import 'package:kung_food/features/recipes/recipe_choices.dart';
 import 'package:kung_food/features/recipes/recipe_hits.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -42,20 +42,6 @@ class ShownRecipes {
 
   /// Null is the best match first.
   final RecipeOrder? order;
-}
-
-/// Gives everyone with a verdict on a recipe of the kitchen, by name.
-@riverpod
-List<Person> recipePeople(Ref ref, Kitchen kitchen) =>
-    listPeople(ref.watch(keptCopyProvider(kitchen)).value?.recipes ?? const []);
-
-/// Gives each person's colour, by eater id.
-@riverpod
-Map<String, int> personColours(Ref ref, Kitchen kitchen) {
-  final people = ref.watch(recipePeopleProvider(kitchen));
-  return {
-    for (final person in people) person.id: chooseTone(people, person.id),
-  };
 }
 
 /// Gives what the list shows, null until the phone has read it.

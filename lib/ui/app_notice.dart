@@ -8,19 +8,31 @@ import 'package:material_ui/material_ui.dart';
 /// Something that stays said until it is no longer so, with what can be done
 /// about it.
 class AppNotice extends StatelessWidget {
-  const AppNotice(this.words, {this.actionLabel, this.onAction, super.key});
+  const AppNotice(
+    this.words, {
+    this.actionLabel,
+    this.onAction,
+    this.isCaution = false,
+    super.key,
+  });
 
   final String words;
   final String? actionLabel;
   final Future<void> Function()? onAction;
 
+  /// Whether it is said with care and not as something wrong.
+  final bool isCaution;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppLook.readColors(context);
+    final (background, line, ink) = isCaution
+        ? (colors.cautionBg, colors.cautionLine, colors.cautionInk)
+        : (colors.badBg, colors.badLine, colors.badInk);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.badBg,
-        border: Border.all(color: colors.badLine),
+        color: background,
+        border: Border.all(color: line),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
@@ -34,13 +46,12 @@ class AppNotice extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(AppIcon.warning.data, color: colors.badInk),
+                  Icon(AppIcon.warning.data, color: ink),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       words,
-                      style: AppText.read(context).body
-                          .copyWith(color: colors.badInk),
+                      style: AppText.read(context).body.copyWith(color: ink),
                     ),
                   ),
                 ],

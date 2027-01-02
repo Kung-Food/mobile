@@ -78,6 +78,8 @@ Why the recipes are kept as they are: [decision 0021](decisions/0021-every-recip
 3. A table keeps the server's JSON, taken from the body with `BodyKeepingClient` once the generated call has read it. A type that needs a new field raises `ServerFit.appLevel` in the same change, and every copy is then read again.
 4. `lib/app` starts `RecipeSyncer` when the app starts, comes to the front, changes kitchen or has a kitchen that is newly to be synced, and a screen when a person pulls it down. What is to be synced is said in one place, `KitchenList.isDue`. Photos are fetched after a sync and are no part of it.
 5. A database that SQLite finds corrupt is replaced by the sync that meets it, or by "Try again" (`RecipeSyncer.repairKitchen`), and a repository is made again for the new one (`KitchenDatabases.watchReplacements`).
+6. A sync may not delete what a person chose on the phone or what only opening a recipe brought: the scale and units of a recipe stay while it does, and its large photo while the photo's version does. So a recipe is written over its row, never removed and added.
+7. `RecipeOpener` does what opening a recipe asks of the server: it says the recipe was viewed and copies the large photo. The tap starts it without waiting, no page needs it to have worked, and a failure is reported and shown nowhere.
 
 ## Kitchens kept apart
 

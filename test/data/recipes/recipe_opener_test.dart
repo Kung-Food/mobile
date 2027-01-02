@@ -170,6 +170,17 @@ void main() {
     expect(await readLargePhoto('soup', 'v2'), isNull);
   });
 
+  test('a household suspended while the photo comes keeps none', () async {
+    late Future<void> opening;
+    final hold = await recipes.holdAt(_photo, () => opening = open());
+    recipes.phone.home.households = {'flat': ('Flat', true)};
+    await recipes.phone.readRepository(recipes.data).refreshServers();
+    hold.complete();
+    await opening;
+
+    expect(await readLargePhoto(), isNull);
+  });
+
   test('a database replaced while the photo comes gets nothing, and nothing '
       'fails', () async {
     late Future<void> opening;

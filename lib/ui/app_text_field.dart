@@ -15,6 +15,8 @@ class AppTextField extends StatelessWidget {
     this.error,
     this.onSubmit,
     this.onChanged,
+    this.help,
+    this.keyboardType = TextInputType.url,
     super.key,
   });
 
@@ -27,6 +29,11 @@ class AppTextField extends StatelessWidget {
   final Future<void> Function()? onSubmit;
 
   final ValueChanged<String>? onChanged;
+
+  /// What is said under the field about what is in it.
+  final String? help;
+
+  final TextInputType keyboardType;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +60,7 @@ class AppTextField extends StatelessWidget {
                 controller: controller,
                 onChanged: onChanged,
                 onSubmitted: (_) => run?.call(),
-                keyboardType: TextInputType.url,
+                keyboardType: keyboardType,
                 textInputAction: TextInputAction.done,
                 textCapitalization: TextCapitalization.none,
                 autocorrect: false,
@@ -75,6 +82,11 @@ class AppTextField extends StatelessWidget {
             ),
           ),
         ),
+        if (help case final help?)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(help, style: text.muted),
+          ),
         if (error case final error?)
           Padding(
             padding: const EdgeInsets.only(top: 6),

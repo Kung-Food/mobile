@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/data/recipes/recipe_syncer.dart';
+import 'package:kung_food/features/recipe/recipe_screen.dart';
 import 'package:kung_food/ui/app_avatar_button.dart';
 import 'package:kung_food/ui/app_chip.dart';
 import 'package:kung_food/ui/cover/app_cover.dart';
@@ -428,16 +429,13 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a tap opens a page for the recipe, which is not built yet', (
-    tester,
-  ) async {
+  testWidgets('a tap opens the page of the recipe', (tester) async {
     keepOnServer(buildThree());
     await openRecipes(tester);
 
     await tapSettled(tester, find.text('Bean stew'));
 
-    expect(find.text('This screen is not built yet.'), findsOneWidget);
-    expect(find.text('Bean stew'), findsOneWidget);
+    expect(find.byType(RecipeScreen), findsOneWidget);
     expect(find.text('Apple cake'), findsNothing);
   });
 
