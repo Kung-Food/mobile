@@ -114,7 +114,7 @@ class KitchenDatabases {
       return await _openChecked(name);
     } on Object catch (error) {
       if (!isNoDatabase(error)) rethrow;
-      // It holds only copies of what the servers have.
+      // It holds copies of what the servers have, and the chosen order.
       await _files.deleteDatabase(name);
       return await _openChecked(name);
     }

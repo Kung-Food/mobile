@@ -38,6 +38,15 @@ void main() {
   Future<List<int>?> readPhoto(String id, String version) async =>
       (await recipes.readRepository(flat)).watchPhoto(id, version).first;
 
+  int countPhotoRequests() => findHome().requests
+      .where((request) => request.path.contains('/photo/'))
+      .length;
+
+  Future<int> countKeptPhotos() async {
+    final database = await openDatabase();
+    return (await database.select(database.recipePhotos).get()).length;
+  }
+
   test('every recipe comes, the newest saved first, and the list fills while '
       'they come', () async {
     recipes.addRecipes(120);
@@ -318,15 +327,6 @@ void main() {
     },
   );
 
-  int countPhotoRequests() => findHome().requests
-      .where((request) => request.path.contains('/photo/'))
-      .length;
-
-  Future<int> countKeptPhotos() async {
-    final database = await openDatabase();
-    return (await database.select(database.recipePhotos).get()).length;
-  }
-
   for (final status in [401, 403, 408, 429, 503]) {
     test('a photo answered with $status stops the photos until the next sync, '
         'and the sync did not fail', () async {
@@ -425,6 +425,56 @@ void main() {
 
     expect(recipes.listCopiedIds(), hasLength(1 + 25));
     expect((await readProgress()).isWhole, isFalse);
+  });
+
+  test('recipes that cannot be read do not stop later syncs', () async {
+    recipes.addRecipes(100);
+    garbleCopies((ids) => ids.map(int.parse).any((id) => id >= 30 && id < 60));
+    await recipes.sync(flat);
+    await recipes.sync(flat);
+    findHome().recipes['flat']!.last.title = 'Changed';
+    findHome().cookbooks['flat'] = [('winter', 'Winter')];
+
+    expect(await recipes.sync(flat), isA<SyncCompleted>());
+
+    expect((await recipes.readRecipes(flat))['99']!.title, 'Changed');
+    final repository = await recipes.readRepository(flat);
+    expect(await repository.watchCookbooks().first, hasLength(1));
+    expect((await readProgress()).leftOut, 30);
+  });
+
+  test('how many could not be read stays when the next sync is cut off after '
+      'the stamps', () async {
+    recipes.addRecipes(3);
+    garbleCopies((ids) => ids.contains('1'));
+    await recipes.sync(flat);
+    recipes.loseSignalAt('/recipes/copies');
+
+    expect(await recipes.sync(flat), isA<SyncNotReached>());
+
+    expect((await readProgress()).leftOut, 1);
+  });
+
+  test('a photo that the server always fails at holds back no other', () async {
+    recipes.addRecipes(60, hasPhoto: true);
+    findHome().intercept = (request) =>
+        request.path == '$path/recipes/0/photo/320.webp'
+        ? http.Response('', 500)
+        : null;
+
+    await recipes.sync(flat);
+
+    expect(await countKeptPhotos(), 59);
+  });
+
+  test('a server that fails at every photo is soon left alone', () async {
+    recipes.addRecipes(60, hasPhoto: true);
+    findHome().intercept = (request) =>
+        request.path.contains('/photo/') ? http.Response('', 503) : null;
+
+    await recipes.sync(flat);
+
+    expect(countPhotoRequests(), lessThan(10));
   });
 
   test(

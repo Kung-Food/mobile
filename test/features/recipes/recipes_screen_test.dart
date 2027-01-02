@@ -697,4 +697,57 @@ void main() {
     expect(find.text('Bean stew'), findsOneWidget);
     expect(find.textContaining('Could not'), findsNothing);
   });
+  testWidgets('a kitchen that had none and cannot get its first says so, and '
+      'not that there are none', (tester) async {
+    await openRecipes(tester);
+    keepOnServer([for (var at = 0; at < 5; at++) FakeRecipe('$at')]);
+    phone.home.intercept = (request) => request.path == copies
+        ? throw http.ClientException('No connection.')
+        : null;
+    const notice = 'Your recipes come when there is a connection.';
+
+    await pullList(tester);
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(notice), findsOneWidget);
+    expect(find.text('No recipes yet.'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await openRecipes(tester);
+
+    expect(find.textContaining(notice), findsOneWidget);
+    expect(find.text('No recipes yet.'), findsNothing);
+  });
+
+  testWidgets('Try again replaces a database that a sync does not mend', (
+    tester,
+  ) async {
+    // The app reports what it cannot read, which is no failure of the test.
+    final report = FlutterError.onError;
+    FlutterError.onError = (_) {};
+    const why = 'The recipes on this phone could not be read.';
+    try {
+      keepOnServer(buildThree());
+      await syncBefore();
+      // A table no sync reads is gone, and the file is not sound.
+      for (final database in phone.databases.databases.values) {
+        database
+          ..execute('DROP TABLE list_choices')
+          ..execute('CREATE TABLE unsound (x INTEGER CHECK (x > 0))')
+          ..execute('PRAGMA ignore_check_constraints = ON')
+          ..execute('INSERT INTO unsound VALUES (-1)')
+          ..execute('PRAGMA ignore_check_constraints = OFF');
+      }
+      await openRecipes(tester);
+      expect(find.text(why), findsOneWidget);
+
+      await tapSettled(tester, find.text('Try again'));
+    } finally {
+      FlutterError.onError = report;
+    }
+
+    expect(find.text(why), findsNothing);
+    expect(readShown(tester, names), names);
+  });
 }

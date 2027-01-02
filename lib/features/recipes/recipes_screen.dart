@@ -81,11 +81,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     ref.read(recipeChoicesProvider(_kitchen).notifier).clearAll();
   }
 
-  /// Syncs the kitchen as a person asks. A sync that threw kept nothing.
-  Future<SyncOutcome> _sync() async {
+  /// Syncs the kitchen as a person asks, with [isRepair] mending its database.
+  /// A sync that threw kept nothing.
+  Future<SyncOutcome> _sync({bool isRepair = false}) async {
     final syncer = ref.read(recipeSyncerProvider);
     try {
-      return await syncer.syncKitchen(_kitchen);
+      return await (isRepair
+          ? syncer.repairKitchen(_kitchen)
+          : syncer.syncKitchen(_kitchen));
     } on Object {
       return const SyncNotKept();
     } finally {
@@ -109,10 +112,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     }
   }
 
-  /// Opens the kitchen's database again, reads it, and syncs.
+  /// Opens the kitchen's database again, reads it, and syncs, replacing it if
+  /// its file is damaged.
   Future<void> _readAgain() async {
     ref.invalidate(recipeRepositoryProvider(_kitchen));
-    await _sync();
+    await _sync(isRepair: true);
   }
 
   @override

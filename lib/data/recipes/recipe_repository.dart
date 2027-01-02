@@ -50,8 +50,12 @@ class RecipeRepository {
     return KeptCopy(
       recipes: recipes,
       total: copy.total,
-      // One kept for an earlier level of the app may lack what is now required.
-      isWhole: copy.isSynced && recipes.length == copy.rows.length,
+      // One with no recipe of those there are never got them, and one kept for
+      // an earlier level of the app may lack what is now required.
+      isWhole:
+          copy.isSynced &&
+          recipes.length == copy.rows.length &&
+          (recipes.isNotEmpty || copy.total == 0),
       leftOut: copy.leftOut,
     );
   });

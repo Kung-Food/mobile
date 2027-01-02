@@ -55,6 +55,14 @@ class KitchenDatabase extends _$KitchenDatabase {
     }
   }
 
+  /// Says whether SQLite finds the whole file sound.
+  Future<bool> checkIsSound() async {
+    final found = await runIfOpen(
+      () => customSelect('PRAGMA quick_check(1)').get(),
+    );
+    return found == null || found.single.data.values.single == 'ok';
+  }
+
   /// Deletes what is kept of households that are not among [households].
   Future<void> deleteOtherHouseholds(Set<String> households) =>
       transaction(() async {

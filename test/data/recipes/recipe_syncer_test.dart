@@ -7,9 +7,12 @@ import 'package:kung_food/data/database/device_database_files.dart';
 import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/data/recipes/recipe_repository.dart';
 import 'package:kung_food/domain/kitchen.dart';
+import 'package:kung_food/domain/recipe_order.dart';
 import 'package:kung_food/domain/sync_outcome.dart';
 import 'package:kung_food/domain/sync_status.dart';
+import 'package:sqlite3/common.dart';
 
+import '../../support/damaged_database_files.dart';
 import '../../support/fake_recipe.dart';
 import '../../support/recipe_phone.dart';
 
@@ -367,6 +370,61 @@ void main() {
       file.writeAsBytesSync(bytes);
     }
 
+    /// Overwrites the one page that holds the chosen orders, which no sync
+    /// reads.
+    Future<void> damageChosenOrders() async {
+      final database = await recipes.data
+          .read(kitchenDatabasesProvider)
+          .openDatabase(flat.server, flat.accountId);
+      final root = await database
+          .customSelect(
+            "SELECT rootpage FROM sqlite_master WHERE name = 'list_choices'",
+          )
+          .map((row) => row.read<int>('rootpage'))
+          .getSingle();
+      await database.close();
+      recipes.restart();
+      final name = KitchenDatabases.buildFileName(flat.server, flat.accountId);
+      final file = File('${folder.path}/$name');
+      final bytes = file.readAsBytesSync();
+      bytes.fillRange((root - 1) * 4096, root * 4096, 0x5a);
+      file.writeAsBytesSync(bytes);
+    }
+
+    Future<RecipeOrder> readOrder() async =>
+        (await recipes.readRepository(flat)).watchOrder().first;
+
+    test('in a table no sync reads is replaced by a repair', () async {
+      recipes.addRecipes(3);
+      await recipes.sync(flat);
+      await (await recipes.readRepository(flat)).keepOrder(RecipeOrder.newest);
+      await damageChosenOrders();
+      await expectLater(readOrder(), throwsA(anything));
+
+      expect(
+        await recipes.readSyncer().repairKitchen(flat),
+        isA<SyncCompleted>(),
+      );
+
+      expect(await readOrder(), RecipeOrder.nameAscending);
+      expect(await recipes.readRecipes(flat), hasLength(3));
+    });
+
+    test('is left as it is by a repair with no signal', () async {
+      recipes.addRecipes(3);
+      await recipes.sync(flat);
+      await (await recipes.readRepository(flat)).keepOrder(RecipeOrder.newest);
+      await damageChosenOrders();
+      recipes.phone.home.isUnreachable = true;
+
+      expect(
+        await recipes.readSyncer().repairKitchen(flat),
+        isA<SyncNotReached>(),
+      );
+
+      expect(await recipes.readRecipes(flat), hasLength(3));
+    });
+
     test('is deleted by a sync, which fills the new one, and whoever had the '
         'old one has the new', () async {
       recipes.addRecipes(100);
@@ -384,5 +442,75 @@ void main() {
 
       expect(await recipes.readRecipes(flat), hasLength(100));
     });
+  });
+  test('damage that comes back after the replacement is thrown', () async {
+    final files = DamagedDatabaseFiles();
+    recipes.phone.databaseFiles = files;
+    recipes.restart();
+
+    await expectLater(
+      recipes.readSyncer().syncKitchen(flat),
+      throwsA(isA<SqliteException>()),
+    );
+
+    expect(files.opened, 2);
+  });
+
+  test('photos that cannot be kept for one kitchen do not stop those of the '
+      'next', () async {
+    recipes.phone.home.households = {'a': ('A', false), 'b': ('B', false)};
+    await refresh();
+    await open(buildHomeKitchen('a'));
+    for (final household in ['a', 'b']) {
+      recipes.phone.home.recipes[household] = [
+        FakeRecipe(household, photoVersion: 'v1'),
+      ];
+    }
+    await recipes.readSyncer().syncAll();
+    for (final database in recipes.phone.databases.databases.values) {
+      database.execute(
+        'CREATE TRIGGER full BEFORE INSERT ON recipe_photos '
+        "WHEN NEW.household = 'a' "
+        "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
+      );
+    }
+
+    await expectLater(recipes.readSyncer().fetchPhotos(), throwsA(anything));
+
+    final kept = await recipes.readRepository(buildHomeKitchen('b'));
+    expect(await kept.watchPhoto('b', 'v1').first, isNotNull);
+  });
+
+  test('a kitchen opened while the first copy of another runs gets its recipes '
+      'before that goes on', () async {
+    recipes.phone.home.households = {
+      'flat': ('Flat', false),
+      'cabin': ('Cabin', false),
+    };
+    await refresh();
+    recipes.addRecipes(1);
+    recipes.phone.home.recipes['cabin'] = [FakeRecipe('stew')];
+    await open(buildHomeKitchen('flat'));
+    late Future<void> syncing;
+    final hold = await recipes.holdAt(
+      '/api/households/flat/recipes/copies',
+      () => syncing = recipes.readSyncer().syncAll(),
+    );
+
+    await open(buildHomeKitchen('cabin'));
+    var isOver = false;
+    final both = recipes.readSyncer().syncAll().whenComplete(
+      () => isOver = true,
+    );
+    final cabin = await recipes.readRepository(buildHomeKitchen('cabin'));
+    await cabin
+        .watchCopy()
+        .firstWhere((copy) => copy.kept == 1)
+        .timeout(const Duration(seconds: 2));
+
+    expect(await recipes.readRecipes(flat), isEmpty);
+    expect(isOver, isFalse);
+    hold.complete();
+    await Future.wait([syncing, both]);
   });
 }

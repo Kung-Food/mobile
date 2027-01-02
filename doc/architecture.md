@@ -77,7 +77,7 @@ Why the recipes are kept as they are: [decision 0021](decisions/0021-every-recip
 2. A sync writes through `runIfOpen` and one transaction, and asks in it whether the kitchen is still wanted. So nothing is written after a sign-out or for a household the account has left.
 3. A table keeps the server's JSON, taken from the body with `BodyKeepingClient` once the generated call has read it. A type that needs a new field raises `ServerFit.appLevel` in the same change, and every copy is then read again.
 4. `lib/app` starts `RecipeSyncer` when the app starts, comes to the front, changes kitchen or has a kitchen that is newly to be synced, and a screen when a person pulls it down. What is to be synced is said in one place, `KitchenList.isDue`. Photos are fetched after a sync and are no part of it.
-5. A database that SQLite finds corrupt is replaced by the sync that meets it, and a repository is made again for the new one (`KitchenDatabases.watchReplacements`).
+5. A database that SQLite finds corrupt is replaced by the sync that meets it, or by "Try again" (`RecipeSyncer.repairKitchen`), and a repository is made again for the new one (`KitchenDatabases.watchReplacements`).
 
 ## Kitchens kept apart
 

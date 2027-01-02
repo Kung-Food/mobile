@@ -69,12 +69,46 @@ class RecipeSyncer {
     ).whenComplete(() => unawaited(_running.remove(kitchen)));
   }
 
+  /// Syncs a kitchen as a person asks and, when that is done and the database's
+  /// file is still not sound, replaces it and syncs once more. Not when the
+  /// sync fails, as the new one would stay empty.
+  Future<SyncOutcome> repairKitchen(Kitchen kitchen) async {
+    final outcome = await syncKitchen(kitchen);
+    if (outcome is! SyncCompleted) return outcome;
+    final database = await _openDueDatabase(kitchen);
+    if (database == null || await _checkIsSound(database)) return outcome;
+    await _databases.replaceDatabase(
+      kitchen.server,
+      kitchen.accountId,
+      database,
+    );
+    return syncKitchen(kitchen);
+  }
+
+  /// Says whether a database's file is sound, also when reading it fails.
+  Future<bool> _checkIsSound(KitchenDatabase database) async {
+    try {
+      return await database.checkIsSound();
+    } on Object catch (error) {
+      if (!_databases.isNoDatabase(error)) rethrow;
+      return false;
+    }
+  }
+
   /// Syncs every kitchen, one after another, and the open one before the
   /// others, also when it is opened while they run. Asked again while it runs,
-  /// it goes through them once more. Throws what the first of them threw.
+  /// it goes through them once more, and syncs the open one at once. Throws
+  /// what the first of them threw.
   Future<void> syncAll() {
     _isAskedAgain = true;
-    return _all ??= _syncWhileAsked();
+    if (_all case final all?) return Future.wait([all, _syncOpenKitchen()]);
+    return _all = _syncWhileAsked();
+  }
+
+  /// Syncs the open kitchen beside the one under way, so that it does not wait.
+  Future<void> _syncOpenKitchen() async {
+    final open = (await _store.readKitchens()).open;
+    if (open != null) await syncKitchen(open, isAsked: false);
   }
 
   Future<void> _syncWhileAsked() async {

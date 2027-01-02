@@ -30,7 +30,8 @@ class RecipeDao extends DatabaseAccessor<KitchenDatabase>
   )..where((row) => row.household.equals(household))).getSingleOrNull();
 
   Future<void> writeSync(RecipeSyncRow row) =>
-      into(recipeSyncs).insertOnConflictUpdate(row);
+      // A companion, so that a null takes the place of what was there.
+      into(recipeSyncs).insertOnConflictUpdate(row.toCompanion(false));
 
   /// Reads the stamp of every kept recipe, by id.
   Future<Map<String, String>> readStamps(String household) async {

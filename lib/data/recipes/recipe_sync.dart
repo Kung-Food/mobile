@@ -52,6 +52,13 @@ class RecipeSync {
   /// How many recipes were left out, as not understood.
   int _leftOut = 0;
 
+  /// Whether a recipe of the household was ever read: one is kept, or this sync
+  /// has understood one.
+  bool _hasRead = false;
+
+  /// How many photos the server has failed at.
+  int _photoFaults = 0;
+
   Future<SyncOutcome> run() async {
     final answer = await askServer(
       () => _api.recipes.listRecipeStamps(householdId: _household),
@@ -64,13 +71,12 @@ class RecipeSync {
     if (differing == null) return const SyncNotNeeded();
 
     for (var from = 0; from < differing.length; from += batchSize) {
-      final leftOutBefore = _leftOut;
       final outcome = await _copyRecipes(
         differing.skip(from).take(batchSize).toList(),
       );
       if (outcome != null) return outcome;
       // The server speaks another language, and the rest would be the same.
-      if (_leftOut - leftOutBefore == batchSize) {
+      if (!_hasRead && _leftOut >= batchSize) {
         return SyncRefused(_server.host);
       }
     }
@@ -88,7 +94,8 @@ class RecipeSync {
   }
 
   /// Fetches the photos that are not kept, a few at a time, until
-  /// [isInterrupted], no signal, or an answer the next would meet too.
+  /// [isInterrupted], no signal, an answer the next would meet too, or the
+  /// third that the server fails at.
   Future<void> fetchPhotos({required bool Function() isInterrupted}) async {
     final missing = await _database.runIfOpen(_listMissingPhotos);
     if (missing == null) return;
@@ -128,10 +135,12 @@ class RecipeSync {
     final kept = await dao.readStamps(_household);
     final ids = {for (final item in stamps) item.id};
     await dao.deleteRecipes(_household, kept.keys.toSet().difference(ids));
+    _hasRead = kept.keys.any(ids.contains);
     await _writeSync(
       total: stamps.length,
       leftOut: sync?.leftOut ?? 0,
-      syncedAt: sync?.syncedAt,
+      // A copy with none of those there are is synced again whatever its age.
+      syncedAt: _hasRead || stamps.isEmpty ? sync?.syncedAt : null,
     );
     return [
       for (final item in stamps)
@@ -194,7 +203,9 @@ class RecipeSync {
       }
       return true;
     });
-    return isWritten == null ? const SyncNotNeeded() : null;
+    if (isWritten == null) return const SyncNotNeeded();
+    _hasRead = _hasRead || answer.value.isNotEmpty;
+    return null;
   }
 
   /// Replaces the cookbooks, and keeps those there are when the server does not
@@ -289,9 +300,12 @@ class RecipeSync {
       case NotReached():
         return false;
       case Refused(:final problem):
-        // These are of the sign-in or the server, and the next would meet them.
         final status = problem.status;
-        return !const [401, 403, 408, 429].contains(status) && status < 500;
+        // These are of the sign-in or the server, and the next would meet them.
+        if (const [401, 403, 429].contains(status)) return false;
+        // One photo may fail for ever, so only a third says it is the server.
+        if (status == 408 || status >= 500) return ++_photoFaults < 3;
+        return true;
       case NotUnderstood():
         return true;
     }
