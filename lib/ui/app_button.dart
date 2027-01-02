@@ -14,6 +14,8 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.icon,
     this.fullWidth = false,
+    this.count = 0,
+    this.readAs,
     super.key,
   });
 
@@ -25,6 +27,12 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final AppIcon? icon;
   final bool fullWidth;
+
+  /// A number shown in a circle after the label, when above 0.
+  final int count;
+
+  /// What a screen reader says in place of the words on the button.
+  final String? readAs;
 
   @override
   Widget build(BuildContext context) => AppTap(
@@ -51,7 +59,11 @@ class AppButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
           ),
           minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: EdgeInsets.symmetric(
+            // A number beside the words leaves its neighbours less room.
+            horizontal: count > 0 ? 12 : 16,
+            vertical: 10,
+          ),
           textStyle: AppText.read(context).strongBody,
           elevation: 0,
         ),
@@ -69,6 +81,26 @@ class AppButton extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Flexible(child: Text(label, textAlign: TextAlign.center)),
+                  if (count > 0) ...[
+                    const SizedBox(width: 6),
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: colors.primary,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 22),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Text(
+                            '$count',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: colors.onPrimary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -83,12 +115,24 @@ class AppButton extends StatelessWidget {
           ],
         ),
       );
-      return Opacity(
+      final sized = Opacity(
         opacity: onTap == null ? 0.75 : 1,
         child: fullWidth
             ? SizedBox(width: double.infinity, child: button)
             : button,
       );
+      return switch (readAs) {
+        null => sized,
+        final words => Semantics(
+          container: true,
+          button: true,
+          enabled: run != null,
+          label: words,
+          onTap: run,
+          excludeSemantics: true,
+          child: sized,
+        ),
+      };
     },
   );
 }

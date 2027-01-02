@@ -95,8 +95,8 @@ void main() {
     ),
     'a server above the app': (
       (phone) => phone.home
-        ..apiLevel = 2
-        ..oldestAppLevel = 2,
+        ..apiLevel = 3
+        ..oldestAppLevel = 3,
       'home.example.com',
       'Update the Kung Food app to use home.example.com.',
     ),

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/load_fonts.dart';
 import '../support/walk_accounts.dart';
 import '../support/walk_app.dart';
+import '../support/walk_recipes.dart';
 
 void main() {
   setUpAll(loadFonts);
@@ -64,6 +65,31 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     await lookThroughAccounts(tester, const Size(400, 800), (where) async {
+      for (final guideline in [
+        androidTapTargetGuideline,
+        iOSTapTargetGuideline,
+        labeledTapTargetGuideline,
+      ]) {
+        await expectLater(tester, meetsGuideline(guideline), reason: where);
+      }
+    });
+    semantics.dispose();
+  });
+
+  testWidgets('with the largest text on a small phone nothing overflows in the '
+      'recipes', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+
+    await lookThroughRecipes(tester, const Size(320, 568), (where) async {
+      expect(tester.takeException(), isNull, reason: where);
+    });
+  });
+
+  testWidgets('what can be tapped in the recipes is large enough and has a '
+      'name', (tester) async {
+    final semantics = tester.ensureSemantics();
+
+    await lookThroughRecipes(tester, const Size(400, 800), (where) async {
       for (final guideline in [
         androidTapTargetGuideline,
         iOSTapTargetGuideline,

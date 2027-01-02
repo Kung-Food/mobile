@@ -13,7 +13,13 @@ enum AppIcon {
   open(LucideIcons.chevronRight),
   warning(LucideIcons.triangleAlert),
   add(LucideIcons.plus),
-  chosen(LucideIcons.check);
+  chosen(LucideIcons.check),
+  search(LucideIcons.search),
+  sort(LucideIcons.arrowUpDown),
+  filters(LucideIcons.slidersHorizontal),
+  liked(LucideIcons.thumbsUp),
+  tolerated(LucideIcons.meh),
+  refused(LucideIcons.thumbsDown);
 
   const AppIcon(this.data);
 

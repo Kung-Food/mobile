@@ -2,7 +2,7 @@
 
 How the app's code is built. Why: [decision 0007](decisions/0007-how-the-app-is-built.md). What the app does, and what is built: [the plan](plan.md).
 
-A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. The others are held only by review. Drift and the queue are not built yet: the slice that first needs one builds it on these rules.
+A rule marked **T** is checked by `test/architecture`, **L** by the analyzer. The others are held only by review. The queue is not built yet: the slice that first needs it builds it on these rules.
 
 ## Folders
 
@@ -68,6 +68,15 @@ server ── sync ──▶ database ──▶ repository ──▶ provider �
 6. **A change leaves the queue in the transaction that writes the server's answer to the copy.** If it left before, what the person did would vanish from the screen until the next read.
 7. **An answer is written in one transaction.** One older than the copy is not written, and its change still leaves the queue, since the newer copy has it.
 8. A recipe draft is in a table of its own. It is not in the copy, and not in the queue: a person saves it.
+
+### The database
+
+Why the recipes are kept as they are: [decision 0021](decisions/0021-every-recipe-on-the-phone.md). What the next list needs:
+
+1. `KitchenDatabases` gives the one database of an account and deletes it. A list adds its tables to `KitchenDatabase`, with `household` in the key, deletes them in `deleteOtherHouseholds`, and queries them in a DAO of its own. Only `data/database/` imports Drift. Drift does not know of a cascade, so a stream over a table that one empties names the parent table in `readsFrom` too.
+2. A sync writes through `runIfOpen` and one transaction, and asks in it whether the kitchen is still wanted. So nothing is written after a sign-out or for a household the account has left.
+3. A table keeps the server's JSON, taken from the body with `BodyKeepingClient` once the generated call has read it. A type that needs a new field raises `ServerFit.appLevel` in the same change, and every copy is then read again.
+4. `lib/app` starts `RecipeSyncer` when the app starts, comes to the front or changes kitchen, and a screen when a person pulls it down.
 
 ## Kitchens kept apart
 
@@ -169,7 +178,7 @@ Generated files are committed and never edited. `./checks.sh generate` writes th
 |---|---|
 | `lib/ui/generated/` | The server's `theme.css` and drawn covers |
 | `lib/data/api/generated/` | The server's `openapi.json`, cut to `tool/api_operations.txt` |
-| `*.g.dart` beside its file | The `@riverpod` providers of `lib`, by `riverpod_generator` |
+| `*.g.dart` beside its file | The `@riverpod` providers of `lib`, by `riverpod_generator`, and the Drift database and DAOs, by `drift_dev` |
 
 Another kind of generated code adds its folder to `checks.sh`. The API client's files tell the analyzer to leave out lints, not errors or warnings.
 

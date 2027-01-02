@@ -5,7 +5,7 @@ enum ServerFit {
   appTooOld;
 
   /// The API level this app is written for.
-  static const appLevel = 1;
+  static const appLevel = 2;
 
   /// Compares the two levels a server gives with the app's.
   static ServerFit judgeLevels({

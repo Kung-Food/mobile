@@ -7,7 +7,13 @@ import 'package:http/http.dart' as transport;
 
 import 'exports.dart'
     as clients
-    show AuthClient, HouseholdsClient, ServerClient;
+    show
+        AuthClient,
+        CookbooksClient,
+        HouseholdsClient,
+        RecipePhotosClient,
+        RecipesClient,
+        ServerClient;
 
 export 'exports.dart';
 
@@ -32,7 +38,23 @@ final class Api {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.CookbooksClient cookbooks = clients.CookbooksClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.HouseholdsClient households = clients.HouseholdsClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.RecipePhotosClient recipePhotos =
+      clients.RecipePhotosClient(
+        _client,
+        baseUrl: baseUrl,
+        prepareRequest: prepareRequest,
+      );
+  late final clients.RecipesClient recipes = clients.RecipesClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

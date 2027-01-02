@@ -36,6 +36,12 @@ class AppColors {
     required this.barFocus,
     required this.mark,
     required this.markInk,
+    required this.person1,
+    required this.person2,
+    required this.person3,
+    required this.person4,
+    required this.person5,
+    required this.person6,
     required this.goodBg,
     required this.goodInk,
     required this.goodLine,
@@ -80,6 +86,12 @@ class AppColors {
   final Color barFocus;
   final Color mark;
   final Color markInk;
+  final Color person1;
+  final Color person2;
+  final Color person3;
+  final Color person4;
+  final Color person5;
+  final Color person6;
   final Color goodBg;
   final Color goodInk;
   final Color goodLine;
@@ -125,6 +137,12 @@ class AppColors {
     barFocus: Color(0xFFF5F6F1),
     mark: Color(0xFFF2B632),
     markInk: Color(0xFF1B1503),
+    person1: Color(0xFFF2B632),
+    person2: Color(0xFF9CC9E3),
+    person3: Color(0xFFD9B7DD),
+    person4: Color(0xFFF4B9A0),
+    person5: Color(0xFFA9D3A4),
+    person6: Color(0xFFDDCCA6),
     goodBg: Color(0xFFDFF0E8),
     goodInk: Color(0xFF173F30),
     goodLine: Color(0xFFC5E1D4),
@@ -171,6 +189,12 @@ class AppColors {
     barFocus: Color(0xFFF5F6F1),
     mark: Color(0xFFF2B632),
     markInk: Color(0xFF1B1503),
+    person1: Color(0xFFF2B632),
+    person2: Color(0xFF9CC9E3),
+    person3: Color(0xFFD9B7DD),
+    person4: Color(0xFFF4B9A0),
+    person5: Color(0xFFA9D3A4),
+    person6: Color(0xFFDDCCA6),
     goodBg: Color(0xFF1D4030),
     goodInk: Color(0xFF8FD3B3),
     goodLine: Color(0xFF2F5A45),
@@ -217,6 +241,12 @@ class AppColors {
     'barFocus': barFocus,
     'mark': mark,
     'markInk': markInk,
+    'person1': person1,
+    'person2': person2,
+    'person3': person3,
+    'person4': person4,
+    'person5': person5,
+    'person6': person6,
     'goodBg': goodBg,
     'goodInk': goodInk,
     'goodLine': goodLine,
@@ -263,6 +293,12 @@ class AppColors {
     barFocus: Color.lerp(a.barFocus, b.barFocus, t)!,
     mark: Color.lerp(a.mark, b.mark, t)!,
     markInk: Color.lerp(a.markInk, b.markInk, t)!,
+    person1: Color.lerp(a.person1, b.person1, t)!,
+    person2: Color.lerp(a.person2, b.person2, t)!,
+    person3: Color.lerp(a.person3, b.person3, t)!,
+    person4: Color.lerp(a.person4, b.person4, t)!,
+    person5: Color.lerp(a.person5, b.person5, t)!,
+    person6: Color.lerp(a.person6, b.person6, t)!,
     goodBg: Color.lerp(a.goodBg, b.goodBg, t)!,
     goodInk: Color.lerp(a.goodInk, b.goodInk, t)!,
     goodLine: Color.lerp(a.goodLine, b.goodLine, t)!,

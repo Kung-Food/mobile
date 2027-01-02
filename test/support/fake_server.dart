@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:kung_food/platform/untrusted_certificate_exception.dart';
 
 import 'fake_clock.dart';
+import 'fake_recipe.dart';
 import 'fake_sign_in.dart';
 import 'sent_request.dart';
 
@@ -20,11 +21,17 @@ class FakeServer {
   late String accountId = 'account-of-$host';
   String email = 'sam@example.com';
   String product = 'kung-food';
-  int apiLevel = 1;
+  int apiLevel = 2;
   int oldestAppLevel = 1;
 
   /// The households of the account, by id: a name, and whether suspended.
   Map<String, (String, bool)> households = {'flat': ('Flat', false)};
+
+  /// The recipes of each household, the last saved first.
+  final Map<String, List<FakeRecipe>> recipes = {};
+
+  /// The cookbooks of each household: id and name.
+  final Map<String, List<(String, String)>> cookbooks = {};
 
   bool isUnreachable = false;
   bool isUntrusted = false;
@@ -126,8 +133,72 @@ class FakeServer {
         if (households.isEmpty) households = {'new': ('My kitchen', false)};
         return _answerHouseholds();
     }
+    return _routeHousehold(request);
+  }
+
+  /// Answers what is asked of one household.
+  http.Response _routeHousehold(SentRequest request) {
+    final parts = request.url.pathSegments;
+    if (request.method != 'GET' ||
+        parts.length < 4 ||
+        !households.containsKey(parts[2])) {
+      return http.Response('Not found', 404);
+    }
+    final kept = recipes[parts[2]] ?? const <FakeRecipe>[];
+    switch (parts.sublist(3)) {
+      case ['recipes', 'stamps']:
+        return _answerJson([
+          for (final recipe in kept)
+            {'id': recipe.id, 'stamp': _stampRecipe(recipe)},
+        ]);
+      case ['recipes', 'copies']:
+        final ids = request.url.queryParametersAll['id'] ?? const [];
+        if (ids.length > 50) {
+          return _answerJson({'title': 'Too many.'}, status: 400);
+        }
+        return _answerJson([
+          for (final id in ids)
+            for (final recipe in kept)
+              if (recipe.id == id)
+                {
+                  'id': id,
+                  'stamp': _stampRecipe(recipe),
+                  'recipe': recipe.buildDetail(),
+                  'listing': recipe.buildListing(),
+                },
+        ]);
+      case ['cookbooks']:
+        return _answerJson([
+          for (final (id, name) in cookbooks[parts[2]] ?? const [])
+            {
+              'id': id,
+              'name': name,
+              'recipeCount': 0,
+              'colour': 'Green',
+              'sharedWith': <String>[],
+            },
+        ]);
+      case ['recipes', final id, 'photo', final variant]:
+        for (final recipe in kept) {
+          if (recipe.id == id && recipe.photoVersion != null) {
+            return http.Response.bytes(
+              buildPhotoBytes('${recipe.photoVersion} $variant'),
+              200,
+              headers: {'content-type': 'image/webp'},
+            );
+          }
+        }
+    }
     return http.Response('Not found', 404);
   }
+
+  /// Makes what stands for a WebP image of [content].
+  static List<int> buildPhotoBytes(String content) =>
+      utf8.encode('RIFF0000WEBP$content');
+
+  /// The same as long as the recipe's copy is.
+  String _stampRecipe(FakeRecipe recipe) =>
+      '${Object.hash(jsonEncode(recipe.buildDetail()), jsonEncode(recipe.buildListing()))}';
 
   http.Response _answerToken(Map<String, String> form) {
     if (form['grant_type'] == 'authorization_code') {

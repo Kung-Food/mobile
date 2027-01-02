@@ -42,6 +42,10 @@ void main() {
       "import 'package:kung_food/kitchen/amount.dart' "
           "if (dart.library.io) 'package:kung_food/data/pantry.dart';",
     ),
+    'data beside the database that imports Drift': (
+      'data/pantry/pantry_repository.dart',
+      "import 'package:drift/drift.dart';",
+    ),
     'data that imports a feature': (
       'data/pantry/pantry_repository.dart',
       "import 'package:kung_food/features/pantry/pantry_screen.dart';",
@@ -158,6 +162,11 @@ void main() {
     'a repository that uses the database': (
       'data/pantry/pantry_repository.dart',
       "import 'package:kung_food/data/database/database.dart';",
+    ),
+    'the database using Drift': (
+      'data/database/kitchen_database.dart',
+      "import 'package:drift/drift.dart';\n"
+          "import 'package:drift/native.dart';",
     ),
     'whole division, comments and words in the Kitchen': (
       'kitchen/amount.dart',

@@ -12,6 +12,7 @@ class AppRow extends StatelessWidget {
     this.trailing,
     this.onOpen,
     this.isChosen = false,
+    this.isChoice = false,
     super.key,
   });
 
@@ -29,6 +30,9 @@ class AppRow extends StatelessWidget {
 
   /// Gives the row a tick in place of the chevron.
   final bool isChosen;
+
+  /// A tap picks the row and opens nothing, so it has no chevron.
+  final bool isChoice;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +93,7 @@ class AppRow extends StatelessWidget {
                         if (isChosen) ...[
                           const SizedBox(width: 8),
                           Icon(AppIcon.chosen.data, color: colors.ink),
-                        ] else if (onOpen != null) ...[
+                        ] else if (onOpen != null && !isChoice) ...[
                           const SizedBox(width: 8),
                           Icon(AppIcon.open.data, color: colors.muted),
                         ],

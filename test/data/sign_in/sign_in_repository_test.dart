@@ -143,8 +143,8 @@ void main() {
     ),
     'a server above the app': (
       (phone) => phone.home
-        ..apiLevel = 2
-        ..oldestAppLevel = 2,
+        ..apiLevel = 3
+        ..oldestAppLevel = 3,
       'home.example.com',
       isA<ConnectAppTooOld>(),
     ),

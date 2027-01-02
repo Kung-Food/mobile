@@ -24,20 +24,21 @@ class DeviceAppFiles implements AppFiles {
 
   @override
   Future<Uint8List?> read(String name) async {
-    final file = File('${await _findFolder()}/$name');
+    final file = File('${await findFolder()}/$name');
     return file.existsSync() ? file.readAsBytes() : null;
   }
 
   @override
   Future<void> write(String name, List<int> bytes) async {
-    final path = '${await _findFolder()}/$name';
+    final path = '${await findFolder()}/$name';
     // Written whole under another name, so that a stop leaves the old file.
     final whole = await File('$path.new').writeAsBytes(bytes, flush: true);
     await whole.rename(path);
   }
 
   /// Makes the folder once; one that could not be made is tried again.
-  Future<String> _findFolder() async {
+  @override
+  Future<String> findFolder() async {
     try {
       return await (_folder ??= _createFolder());
     } on Object {

@@ -4,14 +4,16 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Epic A, and slice 1 of epic B:
+Epic A, and slices 1 to 3 of epic B:
 
 - An app that starts on both phones, with its checks, builds and licence permission.
-- The look, the five tabs with an empty screen each, and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have.
+- The look, the five tabs (all but Recipes with an empty screen), and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have.
 - In the server: `/api` accepts the app's sign-in, and `GET /api/server` says what a server is.
 - Connect, sign in and switch: a server's address, sign-in on its own page, the list of servers and kitchens, sign-out, and what is said when a sign-in has ended or an update is needed ([decision 0016](decisions/0016-signing-in-to-a-server.md)).
 - [The API client](architecture.md#the-api-client), generated for the operations the app uses.
 - [The Kitchen engine](architecture.md#the-kitchen-engine) in Dart, which passes the golden rows of the parts it has. No screen uses it yet.
+- Every recipe of every kitchen on the phone, with its list photo and the cookbooks' names ([decision 0021](decisions/0021-every-recipe-on-the-phone.md)), and the rules of the list's search, filters and sort.
+- The Recipes tab: the list with its search, filters and sort, read from the phone, and what it says while the first copy runs or there is no connection. A recipe does not open yet.
 
 [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 
@@ -90,9 +92,9 @@ Why: [server ADR 0680](https://github.com/Kung-Food/kung-food/blob/main/doc/deci
 
 - **The rules are in [the architecture](architecture.md#data)**: a copy and a queue in order; a change that cannot be sent waits; a refusal the app knows is dropped and named; a read never takes back a waiting change. They come from [ADR 0050](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0050-offline-shopping-list.md) and differ from it where [decision 0007](decisions/0007-how-the-app-is-built.md) says.
 - **Every queued change is safe to send twice.** The shopping add already takes an id from the device. Pantry adds, cook log entries, imports and new recipes need the same.
-- **Recipes need a way to ask what changed.** The list gives no version and a recipe is read one at a time, so a full copy is one request per recipe. New: `GET .../recipes/changes?since=<cursor>`, paged, with whole recipes and the ids that went. A recipe's answer also holds its last cook, food warnings and nutrition, which change without a new recipe version; those must move the cursor too.
+- **The server gives each recipe a stamp**, and up to 50 copies at once ([server ADR 0689](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0689-a-stamp-for-each-recipe.md)). A stamp also moves with the last cook, food warnings and nutrition, which change without a new recipe version.
 - **A draft remembers the version it was made from.** Saving uses the conflict answer the editor has today.
-- **Photos**: list size for every recipe, the large one once opened. WebP, since Flutter does not promise AVIF.
+- **Photos**: list size for every recipe, kept in the database; the large one once opened (not built). WebP, since Flutter does not promise AVIF.
 - **Live changes** use the existing hub with the token in the header, while the app is open.
 
 ## Look
@@ -155,7 +157,7 @@ One pull request each. A slice gets its own issue, with scenarios, when it start
 ### B. The kitchen on a phone, offline ([epic 2](https://github.com/Kung-Food/mobile/issues/2))
 
 1. **The Kitchen engine in Dart**, on the golden fixtures.
-2. **Server: recipes changed since.** The endpoint and its cursor.
+2. **Server: a stamp for each recipe.** The stamps, and copies of many recipes at once.
 3. **The copy on the phone and the recipes list.** Sync, photos, search, tags, filters.
 4. **A recipe.** Scale, units, history, food warnings, notes.
 5. **Shopping list.** Live, the queue, by type or by dinner, putting away.

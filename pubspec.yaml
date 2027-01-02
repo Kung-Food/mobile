@@ -11,6 +11,7 @@ dependencies:
   crypto: ^3.0.8
   cupertino_http: ^3.3.0
   device_info_plus: ^13.3.0
+  drift: ^2.36.0
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
@@ -22,6 +23,7 @@ dependencies:
   path_parsing: ^1.1.0
   path_provider: ^2.1.7
   riverpod_annotation: ^4.0.8
+  sqlite3: ^3.9.6
   unorm_dart: ^0.3.4
 
 dev_dependencies:
@@ -32,6 +34,7 @@ dev_dependencies:
   swagger_parser: 2.5.1
   riverpod_generator: ^4.0.10
   build_runner: ^2.17.2
+  drift_dev: ^2.36.0
 
 flutter:
   uses-material-design: true

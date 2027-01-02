@@ -130,9 +130,9 @@ generate_client() { # <folder>
   done < <(find "$output" -type f -name '*.dart')
 }
 
-# The providers' `*.g.dart`, each beside its source. build_runner writes only into
-# its own package, so a check copies the package to the folder given.
-generate_providers() { # <folder>
+# The `*.g.dart` of the providers and the database, each beside its source. build_runner
+# writes only into its own package, so a check copies the package to the folder given.
+generate_parts() { # <folder>
   local package=. work path
   if [ "$1" != . ]; then
     package="$1/package"
@@ -176,7 +176,7 @@ generate() { # <folder>
   fvm dart format "$1/lib/ui/generated" >/dev/null
   generate_client "$1"
   fvm dart format "$1/lib/data/api/generated" >/dev/null
-  generate_providers "$1"
+  generate_parts "$1"
 }
 
 check_generated() {
