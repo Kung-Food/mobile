@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:kung_food/data/database/kitchen_database.dart';
 import 'package:kung_food/data/database/kitchen_databases.dart';
-import 'package:kung_food/domain/copy_progress.dart';
+import 'package:kung_food/domain/kept_copy.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/recipe_order.dart';
 import 'package:kung_food/domain/server_fit.dart';
@@ -32,8 +32,8 @@ void main() {
       .read(kitchenDatabasesProvider)
       .openDatabase(flat.server, flat.accountId);
 
-  Future<CopyProgress> readProgress() async =>
-      (await recipes.readRepository(flat)).watchProgress().first;
+  Future<KeptCopy> readProgress() async =>
+      (await recipes.readRepository(flat)).watchCopy().first;
 
   Future<List<int>?> readPhoto(String id, String version) async =>
       (await recipes.readRepository(flat)).watchPhoto(id, version).first;
@@ -43,8 +43,8 @@ void main() {
     recipes.addRecipes(120);
     final repository = await recipes.readRepository(flat);
     final sizes = <int>[];
-    final watching = repository.watchRecipes().listen(
-      (entries) => sizes.add(entries.length),
+    final watching = repository.watchCopy().listen(
+      (copy) => sizes.add(copy.kept),
     );
     addTearDown(watching.cancel);
 
@@ -196,10 +196,6 @@ void main() {
               : isA<SyncNotReached>(),
         );
         final keptBefore = (await recipes.readRecipes(flat)).length;
-        final photosAsked = findHome().requests
-            .where((request) => request.path.contains('/photo/'))
-            .length;
-
         recipes.findSignal();
         findHome().requests.clear();
         expect(await recipes.sync(flat), isA<SyncCompleted>());
@@ -212,7 +208,7 @@ void main() {
         for (var at = 0; at < 60; at++) {
           expect(await readPhoto('$at', 'v1'), isNotNull);
         }
-        if (photosAsked > 0) {
+        if (step.startsWith('/photo')) {
           expect(
             findHome().requests.where(
               (request) => request.path.contains('/photo/'),
@@ -233,6 +229,7 @@ void main() {
       RecipeSyncRow(
         household: 'flat',
         total: 60,
+        leftOut: 0,
         syncedAt: recipes.phone.clock.time,
         appLevel: ServerFit.appLevel - 1,
       ),
@@ -284,7 +281,12 @@ void main() {
             ? http.Response('[{"nothing": true}]', 200)
             : null;
 
-        expect(await recipes.sync(flat), isA<SyncRefused>());
+        expect(
+          await recipes.sync(flat),
+          answered == '/recipes/stamps'
+              ? isA<SyncRefused>()
+              : isA<SyncCompleted>(),
+        );
 
         final kept = await recipes.readRecipes(flat);
         expect(
@@ -325,7 +327,7 @@ void main() {
     return (await database.select(database.recipePhotos).get()).length;
   }
 
-  for (final status in [401, 408, 429, 503]) {
+  for (final status in [401, 403, 408, 429, 503]) {
     test('a photo answered with $status stops the photos until the next sync, '
         'and the sync did not fail', () async {
       recipes.addRecipes(20, hasPhoto: true);
@@ -338,47 +340,129 @@ void main() {
     });
   }
 
+  test('photos come in the order of their names', () async {
+    findHome().recipes['flat'] = [
+      for (final title in ['Tacos', 'apple crumble', 'Éclairs', 'Zebra cake'])
+        FakeRecipe(title, photoVersion: 'v1'),
+    ];
+
+    await recipes.sync(flat);
+
+    expect(
+      [
+        for (final request in findHome().requests)
+          if (request.path.contains('/photo/'))
+            Uri.decodeComponent(request.path.split('/')[5]),
+      ],
+      ['apple crumble', 'Éclairs', 'Tacos', 'Zebra cake'],
+    );
+  });
+
   test('a photo that is refused otherwise is skipped alone', () async {
     recipes.addRecipes(20, hasPhoto: true);
     findHome().intercept = (request) =>
-        request.path.contains('/photo/') ? http.Response('', 403) : null;
+        request.path.contains('/photo/') ? http.Response('', 404) : null;
 
     expect(await recipes.sync(flat), isA<SyncCompleted>());
 
     expect(countPhotoRequests(), 20);
   });
 
-  test('a recipe that is not understood is left out alone, the rest comes, and '
-      'the copy is not whole', () async {
-    recipes.addRecipes(30, hasPhoto: true);
-    findHome().cookbooks['flat'] = [('winter', 'Winter')];
+  /// Answers the copies as this app cannot read them, when one asked for is
+  /// among [ids].
+  void garbleCopies(bool Function(List<String> ids) isGarbled) {
     findHome().intercept = (request) {
-      final ids = request.url.queryParametersAll['id'] ?? const [];
-      return ids.contains('3')
+      final ids = request.url.queryParametersAll['id'];
+      return ids != null && isGarbled(ids)
           ? http.Response('[{"nothing": true}]', 200)
           : null;
     };
+  }
+
+  test(
+    'a recipe that is not understood is left out alone and counted, the rest '
+    'comes, and it is asked for again',
+    () async {
+      recipes.addRecipes(30);
+      garbleCopies((ids) => ids.contains('3'));
+
+      expect(await recipes.sync(flat), isA<SyncCompleted>());
+
+      var copy = await readProgress();
+      expect((copy.kept, copy.isWhole, copy.leftOut), (29, true, 1));
+      expect(await recipes.readRecipes(flat), isNot(contains('3')));
+
+      findHome().intercept = null;
+      findHome().requests.clear();
+      await recipes.sync(flat);
+
+      expect(recipes.listCopiedIds(), [
+        ['3'],
+      ]);
+      copy = await readProgress();
+      expect((copy.kept, copy.leftOut), (30, 0));
+    },
+  );
+
+  test('a recipe whose older version is still shown counts as one that could '
+      'not be read', () async {
+    recipes.addRecipes(2);
+    await recipes.sync(flat);
+    findHome().recipes['flat']![1].title = 'Changed';
+    garbleCopies((ids) => ids.contains('1'));
+
+    await recipes.sync(flat);
+
+    final copy = await readProgress();
+    expect((copy.kept, copy.leftOut), (2, 1));
+  });
+
+  test('a full batch of which none is understood stops the sync', () async {
+    recipes.addRecipes(60);
+    garbleCopies((ids) => true);
 
     expect(await recipes.sync(flat), isA<SyncRefused>());
 
-    final kept = await recipes.readRecipes(flat);
-    expect(kept, hasLength(29));
-    expect(kept.keys, isNot(contains('3')));
-    final repository = await recipes.readRepository(flat);
-    expect(await repository.watchCookbooks().first, hasLength(1));
-    expect(await countKeptPhotos(), 29);
+    expect(recipes.listCopiedIds(), hasLength(1 + 25));
     expect((await readProgress()).isWhole, isFalse);
   });
 
-  test('cookbooks that are refused do not stop the photos', () async {
-    recipes.addRecipes(1, hasPhoto: true);
-    findHome().intercept = (request) =>
-        request.path.endsWith('/cookbooks') ? http.Response('', 500) : null;
+  test(
+    'no signal while recipes are asked for one by one stops the sync',
+    () async {
+      recipes.addRecipes(10);
+      findHome().intercept = (request) {
+        final ids = request.url.queryParametersAll['id'];
+        if (ids == null) return null;
+        if (ids.length > 1) return http.Response('[{"nothing": true}]', 200);
+        if (ids.single == '3') throw http.ClientException('No connection.');
+        return null;
+      };
 
-    expect(await recipes.sync(flat), isA<SyncRefused>());
+      expect(await recipes.sync(flat), isA<SyncNotReached>());
 
-    expect(await countKeptPhotos(), 1);
-  });
+      expect(recipes.listCopiedIds(), hasLength(1 + 4));
+      expect((await readProgress()).isWhole, isFalse);
+    },
+  );
+
+  test(
+    'cookbooks that are refused are no failure, and are asked for again',
+    () async {
+      recipes.addRecipes(1);
+      findHome().cookbooks['flat'] = [('winter', 'Winter')];
+      findHome().intercept = (request) =>
+          request.path.endsWith('/cookbooks') ? http.Response('', 500) : null;
+
+      expect(await recipes.sync(flat), isA<SyncCompleted>());
+      expect((await readProgress()).isWhole, isTrue);
+
+      findHome().intercept = null;
+      await recipes.sync(flat);
+      final repository = await recipes.readRepository(flat);
+      expect(await repository.watchCookbooks().first, hasLength(1));
+    },
+  );
 
   test(
     'a cookbook that an answer has twice is kept once, as the last',
@@ -485,7 +569,12 @@ void main() {
             .signOut(flat.server, flat.accountId);
         hold.complete();
 
-        expect(await syncing, isA<SyncNotNeeded>());
+        expect(
+          await syncing,
+          held.contains('/photo/')
+              ? isA<SyncCompleted>()
+              : isA<SyncNotNeeded>(),
+        );
         expect(recipes.phone.databases.databases, isEmpty);
       });
     }

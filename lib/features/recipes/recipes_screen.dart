@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kung_food/data/kitchens/kitchen_repository.dart';
 import 'package:kung_food/data/recipes/recipe_repository.dart';
 import 'package:kung_food/data/recipes/recipe_syncer.dart';
-import 'package:kung_food/domain/copy_progress.dart';
+import 'package:kung_food/domain/kept_copy.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/list_status.dart';
 import 'package:kung_food/domain/sync_outcome.dart';
@@ -17,6 +17,7 @@ import 'package:kung_food/features/recipes/recipe_hits.dart';
 import 'package:kung_food/features/recipes/recipe_row.dart';
 import 'package:kung_food/features/recipes/recipe_words.dart';
 import 'package:kung_food/features/recipes/shown_recipes.dart';
+import 'package:kung_food/features/shared/photo_fetching.dart';
 import 'package:kung_food/features/recipes/sort_sheet.dart';
 import 'package:kung_food/platform/device_clock.dart';
 import 'package:kung_food/ui/app_button.dart';
@@ -82,10 +83,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   /// Syncs the kitchen as a person asks. A sync that threw kept nothing.
   Future<SyncOutcome> _sync() async {
+    final syncer = ref.read(recipeSyncerProvider);
     try {
-      return await ref.read(recipeSyncerProvider).syncKitchen(_kitchen);
+      return await syncer.syncKitchen(_kitchen);
     } on Object {
       return const SyncNotKept();
+    } finally {
+      unawaited(fetchPhotosAndReport(syncer));
     }
   }
 
@@ -208,7 +212,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   /// going, and what a search or the filters show.
   List<Widget> _buildState(BuildContext context, ShownRecipes? shown) {
     final text = AppText.read(context);
-    final progress = ref.watch(copyProgressProvider(_kitchen)).value;
+    final progress = ref.watch(keptCopyProvider(_kitchen)).value;
     final status = ref.watch(syncStatusProvider(_kitchen)).value;
     final isRunning = status?.isRunning ?? false;
     final isWhole = progress?.isWhole ?? false;
@@ -224,9 +228,8 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
             isFiltered: shown.filters.countOn > 0 && shown.found.isNotEmpty,
           );
     final isUnread = [
-      ref.watch(keptRecipesProvider(_kitchen)),
+      ref.watch(keptCopyProvider(_kitchen)),
       ref.watch(keptCookbooksProvider(_kitchen)),
-      ref.watch(copyProgressProvider(_kitchen)),
       ref.watch(keptOrderProvider(_kitchen)),
       ref.watch(recipeHitsProvider(_kitchen)),
     ].any((read) => read.hasError);
@@ -255,7 +258,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               onAction: _sync,
             ),
           ),
-      if (isWhole && shown != null && shown.total == 0) ...[
+      if (progress != null && progress.leftOut > 0)
+        space(Text(describeLeftOut(progress.leftOut), style: text.muted)),
+      if (isWhole && progress?.total == 0) ...[
         space(Text('No recipes yet.', style: text.strongBody)),
         Text('Add the first one on ${_kitchen.server.host}.', style: text.body),
       ] else if (list != null && shown!.total > 0) ...[
@@ -278,7 +283,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     ];
   }
 
-  Widget _buildGettingWords(CopyProgress progress, AppText text) => Semantics(
+  Widget _buildGettingWords(KeptCopy progress, AppText text) => Semantics(
     liveRegion: progress.kept == 0,
     child: Text(describeCopyProgress(progress), style: text.muted),
   );

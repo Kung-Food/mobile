@@ -82,10 +82,6 @@ class RecipeDao extends DatabaseAccessor<KitchenDatabase>
     String household,
   ) => _selectListings(household).get();
 
-  Stream<List<({String id, String stamp, String listing})>> watchListings(
-    String household,
-  ) => _selectListings(household).watch();
-
   /// Reads one recipe's list item, or null.
   Future<String?> readListing(String household, String id) async {
     final query = selectOnly(recipeCopies)
@@ -149,22 +145,40 @@ class RecipeDao extends DatabaseAccessor<KitchenDatabase>
           .watch()
           .map((rows) => [for (final row in rows) row.listing]);
 
-  /// Gives how many recipes are kept, how many there are, and whether the
-  /// copy was ever whole.
-  Stream<({int kept, int total, bool isWhole})> watchProgress(
-    String household,
-  ) =>
+  /// Gives the kept recipes with what is noted of the last sync, read in one
+  /// statement so that the two never disagree.
+  Stream<
+    ({
+      int total,
+      bool isSynced,
+      int leftOut,
+      List<({String id, String stamp, String listing})> rows,
+    })
+  >
+  watchCopy(String household) =>
       customSelect(
-        'SELECT (SELECT COUNT(*) FROM recipe_copies WHERE household = ?1) AS kept, '
-        'total, synced_at IS NOT NULL AS whole '
-        'FROM (SELECT 1) LEFT JOIN recipe_syncs ON household = ?1',
+        'SELECT s.total AS total, s.synced_at IS NOT NULL AS synced, '
+        's.left_out AS left_out, c.id AS id, c.stamp AS stamp, '
+        'c.listing AS listing '
+        'FROM (SELECT 1) '
+        'LEFT JOIN recipe_syncs s ON s.household = ?1 '
+        'LEFT JOIN recipe_copies c ON c.household = ?1',
         variables: [Variable.withString(household)],
         readsFrom: {recipeCopies, recipeSyncs},
-      ).watchSingle().map(
-        (row) => (
-          kept: row.read<int>('kept'),
-          total: row.read<int?>('total') ?? 0,
-          isWhole: row.read<bool?>('whole') ?? false,
+      ).watch().map(
+        (rows) => (
+          total: rows.first.read<int?>('total') ?? 0,
+          isSynced: rows.first.read<bool?>('synced') ?? false,
+          leftOut: rows.first.read<int?>('left_out') ?? 0,
+          rows: [
+            for (final row in rows)
+              if (row.read<String?>('id') case final id?)
+                (
+                  id: id,
+                  stamp: row.read<String>('stamp'),
+                  listing: row.read<String>('listing'),
+                ),
+          ],
         ),
       );
 

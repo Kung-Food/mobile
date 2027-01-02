@@ -1418,6 +1418,18 @@ class $RecipeSyncsTable extends RecipeSyncs
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _leftOutMeta = const VerificationMeta(
+    'leftOut',
+  );
+  @override
+  late final GeneratedColumn<int> leftOut = GeneratedColumn<int>(
+    'left_out',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _syncedAtMeta = const VerificationMeta(
     'syncedAt',
   );
@@ -1441,7 +1453,13 @@ class $RecipeSyncsTable extends RecipeSyncs
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [household, total, syncedAt, appLevel];
+  List<GeneratedColumn> get $columns => [
+    household,
+    total,
+    leftOut,
+    syncedAt,
+    appLevel,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1469,6 +1487,12 @@ class $RecipeSyncsTable extends RecipeSyncs
       );
     } else if (isInserting) {
       context.missing(_totalMeta);
+    }
+    if (data.containsKey('left_out')) {
+      context.handle(
+        _leftOutMeta,
+        leftOut.isAcceptableOrUnknown(data['left_out']!, _leftOutMeta),
+      );
     }
     if (data.containsKey('synced_at')) {
       context.handle(
@@ -1501,6 +1525,10 @@ class $RecipeSyncsTable extends RecipeSyncs
         DriftSqlType.int,
         data['${effectivePrefix}total'],
       )!,
+      leftOut: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}left_out'],
+      )!,
       syncedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}synced_at'],
@@ -1524,6 +1552,9 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
   /// How many recipes the server had at the last look.
   final int total;
 
+  /// How many recipes the last sync left out, as not understood.
+  final int leftOut;
+
   /// Null until the first whole sync.
   final DateTime? syncedAt;
 
@@ -1532,6 +1563,7 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
   const RecipeSyncRow({
     required this.household,
     required this.total,
+    required this.leftOut,
     this.syncedAt,
     required this.appLevel,
   });
@@ -1540,6 +1572,7 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
     final map = <String, Expression>{};
     map['household'] = Variable<String>(household);
     map['total'] = Variable<int>(total);
+    map['left_out'] = Variable<int>(leftOut);
     if (!nullToAbsent || syncedAt != null) {
       map['synced_at'] = Variable<DateTime>(syncedAt);
     }
@@ -1551,6 +1584,7 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
     return RecipeSyncsCompanion(
       household: Value(household),
       total: Value(total),
+      leftOut: Value(leftOut),
       syncedAt: syncedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(syncedAt),
@@ -1566,6 +1600,7 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
     return RecipeSyncRow(
       household: serializer.fromJson<String>(json['household']),
       total: serializer.fromJson<int>(json['total']),
+      leftOut: serializer.fromJson<int>(json['leftOut']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
       appLevel: serializer.fromJson<int>(json['appLevel']),
     );
@@ -1576,6 +1611,7 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
     return <String, dynamic>{
       'household': serializer.toJson<String>(household),
       'total': serializer.toJson<int>(total),
+      'leftOut': serializer.toJson<int>(leftOut),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
       'appLevel': serializer.toJson<int>(appLevel),
     };
@@ -1584,11 +1620,13 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
   RecipeSyncRow copyWith({
     String? household,
     int? total,
+    int? leftOut,
     Value<DateTime?> syncedAt = const Value.absent(),
     int? appLevel,
   }) => RecipeSyncRow(
     household: household ?? this.household,
     total: total ?? this.total,
+    leftOut: leftOut ?? this.leftOut,
     syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
     appLevel: appLevel ?? this.appLevel,
   );
@@ -1596,6 +1634,7 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
     return RecipeSyncRow(
       household: data.household.present ? data.household.value : this.household,
       total: data.total.present ? data.total.value : this.total,
+      leftOut: data.leftOut.present ? data.leftOut.value : this.leftOut,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
       appLevel: data.appLevel.present ? data.appLevel.value : this.appLevel,
     );
@@ -1606,6 +1645,7 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
     return (StringBuffer('RecipeSyncRow(')
           ..write('household: $household, ')
           ..write('total: $total, ')
+          ..write('leftOut: $leftOut, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('appLevel: $appLevel')
           ..write(')'))
@@ -1613,13 +1653,15 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
   }
 
   @override
-  int get hashCode => Object.hash(household, total, syncedAt, appLevel);
+  int get hashCode =>
+      Object.hash(household, total, leftOut, syncedAt, appLevel);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RecipeSyncRow &&
           other.household == this.household &&
           other.total == this.total &&
+          other.leftOut == this.leftOut &&
           other.syncedAt == this.syncedAt &&
           other.appLevel == this.appLevel);
 }
@@ -1627,12 +1669,14 @@ class RecipeSyncRow extends DataClass implements Insertable<RecipeSyncRow> {
 class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
   final Value<String> household;
   final Value<int> total;
+  final Value<int> leftOut;
   final Value<DateTime?> syncedAt;
   final Value<int> appLevel;
   final Value<int> rowid;
   const RecipeSyncsCompanion({
     this.household = const Value.absent(),
     this.total = const Value.absent(),
+    this.leftOut = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.appLevel = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1640,6 +1684,7 @@ class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
   RecipeSyncsCompanion.insert({
     required String household,
     required int total,
+    this.leftOut = const Value.absent(),
     this.syncedAt = const Value.absent(),
     required int appLevel,
     this.rowid = const Value.absent(),
@@ -1649,6 +1694,7 @@ class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
   static Insertable<RecipeSyncRow> custom({
     Expression<String>? household,
     Expression<int>? total,
+    Expression<int>? leftOut,
     Expression<DateTime>? syncedAt,
     Expression<int>? appLevel,
     Expression<int>? rowid,
@@ -1656,6 +1702,7 @@ class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
     return RawValuesInsertable({
       if (household != null) 'household': household,
       if (total != null) 'total': total,
+      if (leftOut != null) 'left_out': leftOut,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (appLevel != null) 'app_level': appLevel,
       if (rowid != null) 'rowid': rowid,
@@ -1665,6 +1712,7 @@ class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
   RecipeSyncsCompanion copyWith({
     Value<String>? household,
     Value<int>? total,
+    Value<int>? leftOut,
     Value<DateTime?>? syncedAt,
     Value<int>? appLevel,
     Value<int>? rowid,
@@ -1672,6 +1720,7 @@ class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
     return RecipeSyncsCompanion(
       household: household ?? this.household,
       total: total ?? this.total,
+      leftOut: leftOut ?? this.leftOut,
       syncedAt: syncedAt ?? this.syncedAt,
       appLevel: appLevel ?? this.appLevel,
       rowid: rowid ?? this.rowid,
@@ -1686,6 +1735,9 @@ class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
     }
     if (total.present) {
       map['total'] = Variable<int>(total.value);
+    }
+    if (leftOut.present) {
+      map['left_out'] = Variable<int>(leftOut.value);
     }
     if (syncedAt.present) {
       map['synced_at'] = Variable<DateTime>(syncedAt.value);
@@ -1704,6 +1756,7 @@ class RecipeSyncsCompanion extends UpdateCompanion<RecipeSyncRow> {
     return (StringBuffer('RecipeSyncsCompanion(')
           ..write('household: $household, ')
           ..write('total: $total, ')
+          ..write('leftOut: $leftOut, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('appLevel: $appLevel, ')
           ..write('rowid: $rowid')
@@ -2807,6 +2860,7 @@ typedef $$RecipeSyncsTableCreateCompanionBuilder =
     RecipeSyncsCompanion Function({
       required String household,
       required int total,
+      Value<int> leftOut,
       Value<DateTime?> syncedAt,
       required int appLevel,
       Value<int> rowid,
@@ -2815,6 +2869,7 @@ typedef $$RecipeSyncsTableUpdateCompanionBuilder =
     RecipeSyncsCompanion Function({
       Value<String> household,
       Value<int> total,
+      Value<int> leftOut,
       Value<DateTime?> syncedAt,
       Value<int> appLevel,
       Value<int> rowid,
@@ -2836,6 +2891,11 @@ class $$RecipeSyncsTableFilterComposer
 
   ColumnFilters<int> get total => $composableBuilder(
     column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get leftOut => $composableBuilder(
+    column: $table.leftOut,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2869,6 +2929,11 @@ class $$RecipeSyncsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get leftOut => $composableBuilder(
+    column: $table.leftOut,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
     column: $table.syncedAt,
     builder: (column) => ColumnOrderings(column),
@@ -2894,6 +2959,9 @@ class $$RecipeSyncsTableAnnotationComposer
 
   GeneratedColumn<int> get total =>
       $composableBuilder(column: $table.total, builder: (column) => column);
+
+  GeneratedColumn<int> get leftOut =>
+      $composableBuilder(column: $table.leftOut, builder: (column) => column);
 
   GeneratedColumn<DateTime> get syncedAt =>
       $composableBuilder(column: $table.syncedAt, builder: (column) => column);
@@ -2935,12 +3003,14 @@ class $$RecipeSyncsTableTableManager
               ({
                 Value<String> household = const Value.absent(),
                 Value<int> total = const Value.absent(),
+                Value<int> leftOut = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<int> appLevel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecipeSyncsCompanion(
                 household: household,
                 total: total,
+                leftOut: leftOut,
                 syncedAt: syncedAt,
                 appLevel: appLevel,
                 rowid: rowid,
@@ -2949,12 +3019,14 @@ class $$RecipeSyncsTableTableManager
               ({
                 required String household,
                 required int total,
+                Value<int> leftOut = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 required int appLevel,
                 Value<int> rowid = const Value.absent(),
               }) => RecipeSyncsCompanion.insert(
                 household: household,
                 total: total,
+                leftOut: leftOut,
                 syncedAt: syncedAt,
                 appLevel: appLevel,
                 rowid: rowid,

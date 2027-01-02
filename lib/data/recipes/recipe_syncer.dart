@@ -1,13 +1,12 @@
 import 'dart:async';
 
+import 'package:kung_food/data/database/kitchen_database.dart';
 import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/data/kitchens/kitchen_store.dart';
 import 'package:kung_food/data/recipes/recipe_sync.dart';
 import 'package:kung_food/data/session/sign_in_sessions.dart';
 import 'package:kung_food/data/session/token_store.dart';
-import 'package:kung_food/domain/account.dart';
 import 'package:kung_food/domain/kitchen.dart';
-import 'package:kung_food/domain/kitchen_list.dart';
 import 'package:kung_food/domain/server_fit.dart';
 import 'package:kung_food/domain/sync_outcome.dart';
 import 'package:kung_food/domain/sync_status.dart';
@@ -24,7 +23,7 @@ RecipeSyncer recipeSyncer(Ref ref) => RecipeSyncer(
 );
 
 /// Starts the syncs of the phone's kitchens, one at a time for each kitchen,
-/// and says how they go.
+/// says how they go, and fetches their photos.
 class RecipeSyncer {
   RecipeSyncer(this._store, this._sessions, this._databases);
 
@@ -40,6 +39,8 @@ class RecipeSyncer {
   final StreamController<Kitchen> _changes = StreamController.broadcast();
   Future<void>? _all;
   bool _isAskedAgain = false;
+  Future<void>? _photos;
+  bool _arePhotosAsked = false;
 
   /// Gives how the sync of a kitchen goes, and again after each change.
   Stream<SyncStatus> watchStatus(Kitchen kitchen) => Stream.multi((listener) {
@@ -57,10 +58,10 @@ class RecipeSyncer {
     Kitchen kitchen, {
     bool isAsked = true,
   }) async {
-    if (_running[kitchen] case final running?) {
-      final outcome = await running;
-      // One that found the copy new enough did not do what a person asks.
-      if (!isAsked || outcome is! SyncNotNeeded) return outcome;
+    // One that was not needed may have begun before what this is asked for.
+    for (var it = _running[kitchen]; it != null; it = _running[kitchen]) {
+      final outcome = await it;
+      if (outcome is! SyncNotNeeded) return outcome;
     }
     return _running[kitchen] ??= _runSync(
       kitchen,
@@ -98,17 +99,11 @@ class RecipeSyncer {
     (Object, StackTrace)? failure;
     while (true) {
       final list = await _store.readKitchens();
-      final due = [
-        for (final account in list.accounts)
-          for (final household in account.households)
-            Kitchen(
-              server: account.server,
-              accountId: account.id,
-              householdId: household.id,
-            ),
-      ].where((kitchen) => !done.contains(kitchen) && _isDue(list, kitchen));
-      if (due.isEmpty) return failure;
-      final next = due.contains(list.open) ? list.open! : due.first;
+      final next = list
+          .listDueKitchens()
+          .where((kitchen) => !done.contains(kitchen))
+          .firstOrNull;
+      if (next == null) return failure;
       done.add(next);
       try {
         await syncKitchen(next, isAsked: false);
@@ -118,59 +113,119 @@ class RecipeSyncer {
     }
   }
 
-  /// Says whether a kitchen is one that is synced.
-  bool _isDue(KitchenList list, Kitchen kitchen) {
-    final Account? account = list.findAccount(
-      kitchen.server,
-      kitchen.accountId,
-    );
-    return account != null &&
-        !account.isSignedOut &&
-        account.fit == ServerFit.works &&
-        list.findHousehold(kitchen)?.isSuspended == false;
+  /// Fetches the photos that are not kept, of every kitchen that is synced, the
+  /// open one first. One run at a time: asked again while it runs, it stops
+  /// after the photos under way and lists anew. Throws what the first of them
+  /// threw.
+  Future<void> fetchPhotos() {
+    _arePhotosAsked = true;
+    return _photos ??= _fetchWhileAsked();
   }
 
-  Future<SyncOutcome> _runSync(Kitchen kitchen, {required bool isAsked}) async {
+  /// Fetches the photos of the kitchens, again while it is asked to.
+  Future<void> _fetchWhileAsked() async {
+    (Object, StackTrace)? failure;
+    try {
+      while (_arePhotosAsked) {
+        _arePhotosAsked = false;
+        final list = await _store.readKitchens();
+        for (final kitchen in list.listDueKitchens()) {
+          if (_arePhotosAsked) break;
+          try {
+            final database = await _openDueDatabase(kitchen);
+            if (database == null) continue;
+            await _buildSync(
+              kitchen,
+              database,
+            ).fetchPhotos(isInterrupted: () => _arePhotosAsked);
+          } on Object catch (error, stack) {
+            failure ??= (error, stack);
+          }
+        }
+      }
+    } finally {
+      _photos = null;
+    }
+    if (failure case (final error, final stack)?) {
+      Error.throwWithStackTrace(error, stack);
+    }
+  }
+
+  /// Runs work on the database of a kitchen that is to be synced, and once more
+  /// on a new one when the file is damaged. Gives null for a kitchen that is
+  /// not to be synced.
+  Future<SyncOutcome?> _runOnSoundDatabase(
+    Kitchen kitchen,
+    Future<SyncOutcome> Function(KitchenDatabase database) work,
+  ) async {
+    for (var isReplaced = false; ; isReplaced = true) {
+      final database = await _openDueDatabase(kitchen);
+      if (database == null) return null;
+      try {
+        return await work(database);
+      } on Object catch (error) {
+        if (isReplaced || !_databases.isNoDatabase(error)) rethrow;
+        await _databases.replaceDatabase(
+          kitchen.server,
+          kitchen.accountId,
+          database,
+        );
+      }
+    }
+  }
+
+  /// Gives the database of a kitchen, null when it is not to be synced.
+  Future<KitchenDatabase?> _openDueDatabase(Kitchen kitchen) async {
     final key = TokenStore.buildKey(kitchen.server, kitchen.accountId);
     final generation = _sessions.locks.readGeneration(key);
     final list = await _store.readKitchens();
     // No await from here to the database: a sign-out meanwhile has deleted it.
-    if (!_isDue(list, kitchen) ||
+    if (!list.isDue(kitchen) ||
         _sessions.locks.readGeneration(key) != generation) {
-      return const SyncNotNeeded();
+      return null;
     }
-    final database = await _databases.openDatabase(
-      kitchen.server,
-      kitchen.accountId,
-    );
-    if (!isAsked) {
-      final row = await database.runIfOpen(
-        () async =>
-            (sync: await database.recipeDao.readSync(kitchen.householdId)),
-      );
-      if (row == null || _isFresh(row.sync?.syncedAt, row.sync?.appLevel)) {
-        return const SyncNotNeeded();
-      }
-    }
-    final before = _statuses[kitchen]?.last;
-    _changeStatus(kitchen, SyncStatus(isRunning: true, last: before));
-    var last = before;
-    try {
-      final outcome = await RecipeSync(
+    return _databases.openDatabase(kitchen.server, kitchen.accountId);
+  }
+
+  /// Makes the sync of one kitchen.
+  RecipeSync _buildSync(Kitchen kitchen, KitchenDatabase database) =>
+      RecipeSync(
         database: database,
         client: _sessions.openClient(kitchen.server, kitchen.accountId),
         server: kitchen.server,
         household: kitchen.householdId,
         clock: _sessions.clock,
-        isWanted: () async => _isDue(await _store.readKitchens(), kitchen),
-      ).run();
-      if (outcome is! SyncNotNeeded) last = outcome;
-      return outcome;
+        isWanted: () async => (await _store.readKitchens()).isDue(kitchen),
+      );
+
+  /// Syncs one kitchen, unless it is new enough and nobody asked, and tells how
+  /// it goes.
+  Future<SyncOutcome> _runSync(Kitchen kitchen, {required bool isAsked}) async {
+    final before = _statuses[kitchen]?.last;
+    var last = before;
+    var isTold = false;
+    try {
+      final outcome = await _runOnSoundDatabase(kitchen, (database) async {
+        if (!isAsked) {
+          final row = await database.runIfOpen(
+            () async =>
+                (sync: await database.recipeDao.readSync(kitchen.householdId)),
+          );
+          if (row == null || _isFresh(row.sync?.syncedAt, row.sync?.appLevel)) {
+            return const SyncNotNeeded();
+          }
+        }
+        isTold = true;
+        _changeStatus(kitchen, SyncStatus(isRunning: true, last: before));
+        return _buildSync(kitchen, database).run();
+      });
+      if (outcome != null && outcome is! SyncNotNeeded) last = outcome;
+      return outcome ?? const SyncNotNeeded();
     } on Object {
       last = const SyncNotKept();
       rethrow;
     } finally {
-      _changeStatus(kitchen, SyncStatus(last: last));
+      if (isTold) _changeStatus(kitchen, SyncStatus(last: last));
     }
   }
 

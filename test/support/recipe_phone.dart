@@ -39,8 +39,12 @@ class RecipePhone {
 
   RecipeSyncer readSyncer() => data.read(recipeSyncerProvider);
 
-  Future<SyncOutcome> sync(Kitchen kitchen) =>
-      readSyncer().syncKitchen(kitchen);
+  /// Syncs a kitchen and then fetches the photos, as a pull does.
+  Future<SyncOutcome> sync(Kitchen kitchen) async {
+    final outcome = await readSyncer().syncKitchen(kitchen);
+    await readSyncer().fetchPhotos();
+    return outcome;
+  }
 
   Future<RecipeRepository> readRepository(Kitchen kitchen) =>
       data.read(recipeRepositoryProvider(kitchen).future);
@@ -49,7 +53,7 @@ class RecipePhone {
   Future<Map<String, RecipeEntry>> readRecipes(Kitchen kitchen) async {
     final repository = await readRepository(kitchen);
     return {
-      for (final entry in await repository.watchRecipes().first)
+      for (final entry in (await repository.watchCopy().first).recipes)
         entry.id: entry,
     };
   }

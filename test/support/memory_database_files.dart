@@ -16,6 +16,9 @@ class MemoryDatabaseFiles implements DatabaseFiles {
   /// Whether a file cannot be deleted, as one the system holds.
   bool isStuck = false;
 
+  /// The names of single files that cannot be deleted.
+  final Set<String> held = {};
+
   @override
   Future<QueryExecutor> openDatabase(String name) async {
     if (openFailure case final failure?) throw failure;
@@ -33,7 +36,9 @@ class MemoryDatabaseFiles implements DatabaseFiles {
 
   @override
   Future<void> deleteDatabase(String name) async {
-    if (isStuck) throw const FileSystemException('The file is held.');
+    if (isStuck || held.contains(name)) {
+      throw const FileSystemException('The file is held.');
+    }
     databases.remove(name)?.close();
   }
 }

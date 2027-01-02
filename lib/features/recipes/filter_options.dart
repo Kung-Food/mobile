@@ -28,7 +28,7 @@ class FilterOptions {
 
 @riverpod
 List<TagCount> householdTags(Ref ref, Kitchen kitchen) =>
-    countTags(ref.watch(keptRecipesProvider(kitchen)).value ?? const []);
+    countTags(ref.watch(keptCopyProvider(kitchen)).value?.recipes ?? const []);
 
 @riverpod
 FilterOptions filterOptions(Ref ref, Kitchen kitchen) {

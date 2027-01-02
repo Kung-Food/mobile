@@ -6,7 +6,7 @@ import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/data/database/recipe_dao.dart';
 import 'package:kung_food/data/recipes/recipe_mapping.dart';
 import 'package:kung_food/domain/cookbook_entry.dart';
-import 'package:kung_food/domain/copy_progress.dart';
+import 'package:kung_food/domain/kept_copy.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/match_kind.dart';
 import 'package:kung_food/domain/recipe_entry.dart';
@@ -21,9 +21,16 @@ part 'recipe_repository.g.dart';
 /// Gives the repository of one kitchen's kept recipes.
 @riverpod
 Future<RecipeRepository> recipeRepository(Ref ref, Kitchen kitchen) async {
-  final database = await ref
-      .watch(kitchenDatabasesProvider)
-      .openDatabase(kitchen.server, kitchen.accountId);
+  final databases = ref.watch(kitchenDatabasesProvider);
+  // Made again for the new database when the one it has was damaged.
+  final replaced = databases
+      .watchReplacements(kitchen.server, kitchen.accountId)
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(replaced.cancel);
+  final database = await databases.openDatabase(
+    kitchen.server,
+    kitchen.accountId,
+  );
   return RecipeRepository(database.recipeDao, kitchen.householdId);
 }
 
@@ -35,30 +42,25 @@ class RecipeRepository {
   final String _household;
   final Map<String, (String, RecipeEntry)> _entries = {};
 
-  /// Gives every kept recipe, in no order, and again after each change.
-  Stream<List<RecipeEntry>> watchRecipes() => _dao
-      .watchListings(_household)
-      .map(
-        (rows) => [
-          for (final row in rows) ?_readEntry(row.id, row.stamp, row.listing),
-        ],
-      );
+  /// Gives the copy as it is, and again after each change.
+  Stream<KeptCopy> watchCopy() => _dao.watchCopy(_household).map((copy) {
+    final recipes = [
+      for (final row in copy.rows) ?_readEntry(row.id, row.stamp, row.listing),
+    ];
+    return KeptCopy(
+      recipes: recipes,
+      total: copy.total,
+      // One kept for an earlier level of the app may lack what is now required.
+      isWhole: copy.isSynced && recipes.length == copy.rows.length,
+      leftOut: copy.leftOut,
+    );
+  });
 
   /// Gives the cookbooks, in the server's order.
   Stream<List<CookbookEntry>> watchCookbooks() => _dao
       .watchCookbooks(_household)
       .map(
         (listings) => [for (final listing in listings) ?_readCookbook(listing)],
-      );
-
-  Stream<CopyProgress> watchProgress() => _dao
-      .watchProgress(_household)
-      .map(
-        (row) => CopyProgress(
-          kept: row.kept,
-          total: row.total,
-          isWhole: row.isWhole,
-        ),
       );
 
   /// Gives the list photo of one version of a recipe's, or null while it is

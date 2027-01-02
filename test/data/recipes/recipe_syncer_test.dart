@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:kung_food/data/database/device_database_files.dart';
+import 'package:kung_food/data/database/kitchen_databases.dart';
+import 'package:kung_food/data/recipes/recipe_repository.dart';
 import 'package:kung_food/domain/kitchen.dart';
 import 'package:kung_food/domain/sync_outcome.dart';
 import 'package:kung_food/domain/sync_status.dart';
@@ -246,5 +250,139 @@ void main() {
       [false, true, false],
     );
     expect(statuses.last.last, isA<SyncNotReached>());
+  });
+  Future<void> syncAsTheAppDoes() async {
+    await recipes.readSyncer().syncAll();
+    await recipes.readSyncer().fetchPhotos();
+  }
+
+  test('a pull while a photo is awaited gives what was added meanwhile, and '
+      'ends before the photo', () async {
+    recipes.addRecipes(1, hasPhoto: true);
+    late Future<SyncOutcome> first;
+    final hold = await recipes.holdAt(
+      '/api/households/flat/recipes/0/photo/320.webp',
+      () => first = recipes.sync(flat),
+    );
+    recipes.addRecipes(2, hasPhoto: true);
+
+    final outcome = await recipes
+        .readSyncer()
+        .syncKitchen(flat)
+        .timeout(const Duration(seconds: 2));
+
+    expect(outcome, isA<SyncCompleted>());
+    expect(await recipes.readRecipes(flat), hasLength(2));
+    hold.complete();
+    await first;
+  });
+
+  test('a kitchen opened while photos of another are awaited gets its recipes, '
+      'and its photos come before the rest', () async {
+    recipes.phone.home.households = {
+      'flat': ('Flat', false),
+      'cabin': ('Cabin', false),
+    };
+    await refresh();
+    recipes.addRecipes(20, hasPhoto: true);
+    final holds = <Completer<void>>[];
+    for (var at = 0; at < 20; at++) {
+      final hold = Completer<void>();
+      recipes
+              .phone
+              .home
+              .holds['/api/households/flat/recipes/$at/photo/320.webp'] =
+          hold;
+      holds.add(hold);
+    }
+    List<String> listPhotos() => [
+      for (final request in recipes.phone.home.requests)
+        if (request.path.contains('/photo/')) request.url.pathSegments[2],
+    ];
+    final first = syncAsTheAppDoes();
+    while (listPhotos().length < 4) {
+      await pumpEventQueue();
+    }
+    recipes.phone.home.recipes['cabin'] = [
+      FakeRecipe('stew', photoVersion: 'v1'),
+    ];
+    await open(buildHomeKitchen('cabin'));
+    recipes.phone.clock.advance(const Duration(minutes: 2));
+
+    final opened = recipes.readSyncer().syncAll();
+    await opened.timeout(const Duration(seconds: 2));
+    expect(await recipes.readRecipes(buildHomeKitchen('cabin')), hasLength(1));
+    final photos = recipes.readSyncer().fetchPhotos();
+    for (final hold in holds) {
+      hold.complete();
+    }
+    await Future.wait([first, photos]);
+
+    expect(listPhotos(), hasLength(21));
+    expect(listPhotos().indexOf('cabin'), 4);
+  });
+
+  test('a sync that joined one which was not needed runs its own', () async {
+    recipes.addRecipes(1);
+    late Future<void> syncing;
+    final hold = await recipes.holdAt(
+      '/api/households/flat/recipes/stamps',
+      () => syncing = recipes.readSyncer().syncAll(),
+    );
+    await recipes.phone
+        .readRepository(recipes.data)
+        .signOut(flat.server, flat.accountId);
+    flat = await recipes.signIn();
+
+    final joined = recipes.readSyncer().syncKitchen(flat, isAsked: false);
+    hold.complete();
+
+    expect(await joined, isA<SyncCompleted>());
+    expect(await recipes.readRecipes(flat), hasLength(1));
+    await syncing;
+  });
+
+  group('a database damaged past its first pages', () {
+    late Directory folder;
+
+    setUp(() async {
+      folder = await Directory.systemTemp.createTemp('damaged');
+      addTearDown(() => folder.delete(recursive: true));
+      recipes.phone.databaseFiles = DeviceDatabaseFiles(
+        () async => folder.path,
+      );
+      recipes.restart();
+    });
+
+    Future<void> damageDatabase() async {
+      final database = await recipes.data
+          .read(kitchenDatabasesProvider)
+          .openDatabase(flat.server, flat.accountId);
+      await database.close();
+      recipes.restart();
+      final name = KitchenDatabases.buildFileName(flat.server, flat.accountId);
+      final file = File('${folder.path}/$name');
+      final bytes = file.readAsBytesSync();
+      bytes.fillRange(2 * 4096, bytes.length, 0x5a);
+      file.writeAsBytesSync(bytes);
+    }
+
+    test('is deleted by a sync, which fills the new one, and whoever had the '
+        'old one has the new', () async {
+      recipes.addRecipes(100);
+      await recipes.sync(flat);
+      await damageDatabase();
+      final watching = recipes.data.listen(
+        recipeRepositoryProvider(flat),
+        (_, _) {},
+      );
+      addTearDown(watching.close);
+      await recipes.readRepository(flat);
+
+      expect(await recipes.sync(flat), isA<SyncCompleted>());
+      await pumpEventQueue();
+
+      expect(await recipes.readRecipes(flat), hasLength(100));
+    });
   });
 }

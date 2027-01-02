@@ -1,4 +1,4 @@
-import 'package:kung_food/domain/copy_progress.dart';
+import 'package:kung_food/domain/kept_copy.dart';
 import 'package:kung_food/domain/list_status.dart';
 import 'package:kung_food/domain/match_kind.dart';
 import 'package:kung_food/domain/recipe_entry.dart';
@@ -102,8 +102,12 @@ String describeShowCount(int shown) =>
 String describeTimeLimit(int? minutes) =>
     minutes == null ? 'Any time' : describeMinutes(minutes);
 
+/// Says how many recipes the last sync could not read.
+String describeLeftOut(int count) =>
+    '$count ${count == 1 ? 'recipe' : 'recipes'} could not be read.';
+
 /// Says how far the first copy is.
-String describeCopyProgress(CopyProgress progress) => progress.kept == 0
+String describeCopyProgress(KeptCopy progress) => progress.total == 0
     ? 'Getting your recipes…'
     : 'Getting your recipes: ${progress.kept} of ${progress.total}.';
 

@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/domain/server_address.dart';
 import 'package:kung_food/ui/app_avatar_button.dart';
+import 'package:kung_food/ui/app_tab_bar.dart';
 
 import '../support/signed_in_app.dart';
 import '../support/test_phone.dart';
@@ -94,5 +96,46 @@ void main() {
 
     expect(phone.databases.databases.keys, isNot(contains(left)));
     expect(phone.databases.databases, hasLength(1));
+  });
+  testWidgets('and when a kitchen that was signed out is signed in to again', (
+    tester,
+  ) async {
+    await pumpPhone(tester, phone);
+    phone.home.endSignIns();
+    phone.clock.advance(const Duration(minutes: 2));
+    await comeToFront(tester);
+    final before = countSyncs('flat');
+    final data = ProviderScope.containerOf(
+      tester.element(find.byType(AppTabBar)),
+    );
+
+    await phone.signIn(data);
+    await tester.pumpAndSettle();
+
+    expect(countSyncs('flat'), before + 1);
+  });
+
+  testWidgets('old databases are not deleted before a sign-in that waits was '
+      'taken up', (tester) async {
+    const server = ServerAddress('gone.example.com', 443);
+    final left = KitchenDatabases.buildFileName(server, 'gone');
+    await phone.databases.openDatabase(left);
+    phone.secrets.failsReadsOf = 'signing-in';
+    // The app reports what it could not take up.
+    final report = FlutterError.onError;
+    FlutterError.onError = (_) {};
+    try {
+      await pumpPhone(tester, phone);
+    } finally {
+      FlutterError.onError = report;
+    }
+
+    expect(phone.databases.databases.keys, contains(left));
+
+    phone.secrets.failsReadsOf = null;
+    await tester.pump(const Duration(seconds: 9));
+    await comeToFront(tester);
+
+    expect(phone.databases.databases.keys, isNot(contains(left)));
   });
 }

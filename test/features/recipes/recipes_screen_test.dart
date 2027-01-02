@@ -5,7 +5,10 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:kung_food/data/database/kitchen_databases.dart';
+import 'package:kung_food/data/recipes/recipe_syncer.dart';
 import 'package:kung_food/ui/app_avatar_button.dart';
+import 'package:kung_food/ui/app_chip.dart';
 import 'package:kung_food/ui/cover/app_cover.dart';
 
 import '../../support/fake_recipe.dart';
@@ -189,7 +192,7 @@ void main() {
 
     await openRecipes(tester);
 
-    expect(find.text('Getting your recipes…'), findsOneWidget);
+    expect(find.text('Getting your recipes: 0 of 60.'), findsOneWidget);
 
     phone.home.holds[copies] = second;
     first.complete();
@@ -513,17 +516,23 @@ void main() {
     await tapSettled(tester, findLabel('Filters'));
     await tapSettled(tester, findLabel('Robin'));
     await tapSettled(tester, findLabel('Weeknights (1)'));
+    await tester.ensureVisible(findLabel('Vegetarian (1)'));
+    await tapSettled(tester, findLabel('Vegetarian (1)'));
     await tapSettled(tester, find.text('Show 1 recipe'));
 
-    keepOnServer([FakeRecipe('c', title: 'Onion soup')]);
+    keepOnServer([
+      FakeRecipe('c', title: 'Onion soup', tags: ['Vegetarian']),
+    ]);
     phone.home.cookbooks['flat'] = [];
     await pullList(tester);
 
     expect(find.text('Onion soup'), findsOneWidget);
-    expect(findLabel('Filters'), findsOneWidget);
+    expect(findLabel('Filters, 1 on'), findsOneWidget);
     expect(find.textContaining('Liked by'), findsNothing);
     expect(find.text('Cookbook'), findsNothing);
-    expect(find.textContaining('of 1 recipe'), findsNothing);
+    // The chip of the tag, and not the tag on a row.
+    await tapSettled(tester, find.widgetWithText(AppChip, 'Vegetarian'));
+    expect(findLabel('Filters'), findsOneWidget);
 
     keepOnServer(buildThree());
     phone.home.cookbooks['flat'] = [('weeknights', 'Weeknights')];
@@ -579,5 +588,113 @@ void main() {
       tester.widget<EditableText>(find.byType(EditableText)).controller.text,
       hasLength(200),
     );
+  });
+
+  /// Syncs before the app is pumped, as on a phone used before.
+  Future<void> syncBefore() async {
+    final data = phone.startData();
+    final kitchen = (await phone.readKitchens(data)).open!;
+    await data.read(recipeSyncerProvider).syncKitchen(kitchen);
+    await (await data
+            .read(kitchenDatabasesProvider)
+            .openDatabase(kitchen.server, kitchen.accountId))
+        .close();
+    data.dispose();
+  }
+
+  testWidgets(
+    'kept recipes that this app cannot read are not said to be none',
+    (tester) async {
+      keepOnServer(buildThree());
+      await syncBefore();
+      // As one kept for a level before, without a field that is now required.
+      for (final database in phone.databases.databases.values) {
+        database.execute("UPDATE recipe_copies SET listing = '{}'");
+        database.execute('UPDATE recipe_syncs SET app_level = app_level - 1');
+      }
+      phone.home.isUnreachable = true;
+
+      await openRecipes(tester);
+
+      expect(find.text('No recipes yet.'), findsNothing);
+      expect(find.textContaining('Could not reach'), findsOneWidget);
+
+      phone.home.isUnreachable = false;
+      final hold = Completer<void>();
+      phone.home.holds[copies] = hold;
+      await tapSettled(tester, find.text('Try again'));
+
+      expect(find.text('Getting your recipes: 0 of 3.'), findsOneWidget);
+
+      hold.complete();
+      await tester.pumpAndSettle();
+
+      expect(readShown(tester, names), names);
+    },
+  );
+
+  testWidgets('how many recipes could not be read is said under the controls', (
+    tester,
+  ) async {
+    keepOnServer(buildThree());
+    phone.home.intercept = (request) =>
+        request.url.queryParametersAll['id']?.contains('a') ?? false
+        ? http.Response('[{"nothing": true}]', 200)
+        : null;
+
+    await openRecipes(tester);
+
+    expect(find.text('1 recipe could not be read.'), findsOneWidget);
+    expect(find.text('Apple cake'), findsOneWidget);
+
+    phone.home.intercept = null;
+    await pullList(tester);
+
+    expect(find.textContaining('could not be read'), findsNothing);
+  });
+
+  testWidgets('a pull fetches the photos too, without waiting for them', (
+    tester,
+  ) async {
+    await openRecipes(tester);
+    keepOnServer([FakeRecipe('a', title: 'Bean stew', photoVersion: 'v1')]);
+    final hold = Completer<void>();
+    phone.home.holds['/api/households/flat/recipes/a/photo/320.webp'] = hold;
+
+    await pullList(tester);
+
+    expect(find.text('Bean stew'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('photos that cannot be kept are reported, and the page says '
+      'nothing of them', (tester) async {
+    final reported = <FlutterErrorDetails>[];
+    final report = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    try {
+      await openRecipes(tester);
+      for (final database in phone.databases.databases.values) {
+        database.execute(
+          'CREATE TRIGGER full BEFORE INSERT ON recipe_photos '
+          "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
+        );
+      }
+      keepOnServer([FakeRecipe('a', title: 'Bean stew', photoVersion: 'v1')]);
+
+      await pullList(tester);
+    } finally {
+      FlutterError.onError = report;
+    }
+
+    expect(
+      [for (final details in reported) '${details.context}'],
+      ['while fetching the photos'],
+    );
+    expect(find.text('Bean stew'), findsOneWidget);
+    expect(find.textContaining('Could not'), findsNothing);
   });
 }

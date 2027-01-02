@@ -146,4 +146,41 @@ void main() {
       });
     },
   );
+  test(
+    'an open that fails after a newer one was asked for leaves that one',
+    () async {
+      final files = MemoryDatabaseFiles()
+        ..openFailure = const FileSystemException('Held.');
+      final databases = KitchenDatabases(files);
+      final first = databases.openDatabase(server, 'sam');
+      unawaited(
+        first.then<void>((_) {}, onError: (_) => files.openFailure = null),
+      );
+      final deleting = databases.deleteDatabase(server, 'sam');
+
+      final second = databases.openDatabase(server, 'sam');
+      await expectLater(first, throwsA(isA<FileSystemException>()));
+      await deleting;
+      final opened = await second;
+
+      expect(await databases.openDatabase(server, 'sam'), same(opened));
+      await opened.close();
+    },
+  );
+
+  test('a file that cannot be deleted does not stop the others, and is then '
+      'said', () async {
+    final files = MemoryDatabaseFiles();
+    for (final name in ['a.sqlite', 'b.sqlite', 'c.sqlite']) {
+      await files.openDatabase(name);
+    }
+    files.held.add('a.sqlite');
+
+    await expectLater(
+      KitchenDatabases(files).deleteUnlisted(() async => const []),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(files.databases.keys, ['a.sqlite']);
+  });
 }

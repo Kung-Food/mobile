@@ -71,4 +71,8 @@ void main() {
     );
     expect(describeOrder(null), 'Best match');
   });
+  test('recipes that could not be read are counted', () {
+    expect(describeLeftOut(1), '1 recipe could not be read.');
+    expect(describeLeftOut(3), '3 recipes could not be read.');
+  });
 }

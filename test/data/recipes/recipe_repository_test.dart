@@ -148,9 +148,10 @@ void main() {
 
   test('an open list shows the new name of a changed recipe', () async {
     final titles = <String>[];
-    final watching = repository.watchRecipes().listen(
-      (entries) =>
-          titles.add(entries.singleWhere((entry) => entry.id == 'tag').title),
+    final watching = repository.watchCopy().listen(
+      (copy) => titles.add(
+        copy.recipes.singleWhere((entry) => entry.id == 'tag').title,
+      ),
     );
     addTearDown(watching.cancel);
     await pumpEventQueue();
@@ -197,7 +198,7 @@ void main() {
 
     final again = await recipes.readRepository(flat);
 
-    expect(await again.watchRecipes().first, hasLength(7));
+    expect((await again.watchCopy().first).recipes, hasLength(7));
     expect((await again.watchCookbooks().first).single.name, 'Winter');
   });
 
@@ -223,9 +224,9 @@ void main() {
       [for (final book in await repository.watchCookbooks().first) book.name],
       ['Winter', 'Autumn'],
     );
-    final progress = await repository.watchProgress().first;
+    final progress = await repository.watchCopy().first;
     expect((progress.kept, progress.total), (8, 8));
     final other = await recipes.readRepository(cabin);
-    expect((await other.watchProgress().first).kept, 1);
+    expect((await other.watchCopy().first).kept, 1);
   });
 }

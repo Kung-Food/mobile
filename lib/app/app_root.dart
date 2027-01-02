@@ -11,6 +11,7 @@ import 'package:kung_food/data/sign_in/sign_in_repository.dart';
 import 'package:kung_food/features/connect/connect_screen.dart';
 import 'package:kung_food/features/kitchens/kitchens_screen.dart';
 import 'package:kung_food/features/shared/kitchen_list.dart';
+import 'package:kung_food/features/shared/photo_fetching.dart';
 import 'package:kung_food/features/shared/server_words.dart';
 import 'package:kung_food/ui/app_look.dart';
 import 'package:kung_food/ui/app_toasts.dart';
@@ -90,6 +91,7 @@ class _AppRootState extends ConsumerState<AppRoot> {
     } on Object catch (error, stack) {
       _report(error, stack, 'while syncing the recipes');
     }
+    unawaited(fetchPhotosAndReport(syncer));
   }
 
   /// Takes up the sign-in, until that once comes to its end.
@@ -156,8 +158,10 @@ class _AppRootState extends ConsumerState<AppRoot> {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
       // Not the first read of the list: the start syncs of itself.
-      final open = now.value?.open;
-      if (before?.value != null && open != null && open != last) {
+      final (was, list) = (before?.value, now.value);
+      if (was == null || list == null) return;
+      final isNewlyDue = list.listDueKitchens().any((it) => !was.isDue(it));
+      if (isNewlyDue || (list.open != null && list.open != was.open)) {
         unawaited(_syncRecipes());
       }
     });

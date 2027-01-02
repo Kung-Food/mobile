@@ -32,6 +32,7 @@ class KitchenDatabases {
   final DatabaseFiles _files;
   final Map<String, Future<KitchenDatabase>> _open = {};
   final Map<String, Future<void>> _deleting = {};
+  final StreamController<String> _replaced = StreamController.broadcast();
 
   /// Names the file of an account's database.
   static String buildFileName(ServerAddress server, String accountId) {
@@ -43,7 +44,40 @@ class KitchenDatabases {
   /// Gives the database of an account, made the first time.
   Future<KitchenDatabase> openDatabase(ServerAddress server, String accountId) {
     final name = buildFileName(server, accountId);
-    return _open[name] ??= _openFile(name);
+    if (_open[name] case final open?) return open;
+    final opening = _openFile(name);
+    _open[name] = opening;
+    // The next one tries again.
+    unawaited(
+      opening.then<void>(
+        (_) {},
+        onError: (_) {
+          if (identical(_open[name], opening)) unawaited(_open.remove(name));
+        },
+      ),
+    );
+    return opening;
+  }
+
+  /// Gives an event each time the database of an account was replaced.
+  Stream<void> watchReplacements(ServerAddress server, String accountId) {
+    final name = buildFileName(server, accountId);
+    return _replaced.stream.where((replaced) => replaced == name);
+  }
+
+  /// Deletes an account's database whose file is damaged, unless another has
+  /// taken its place already. The next open makes a new one.
+  Future<void> replaceDatabase(
+    ServerAddress server,
+    String accountId,
+    KitchenDatabase damaged,
+  ) async {
+    final name = buildFileName(server, accountId);
+    final open = _open[name];
+    if (open == null || !identical(await open, damaged)) return;
+    if (!identical(_open[name], open)) return;
+    await _deleteFile(name);
+    _replaced.add(name);
   }
 
   /// Closes an account's database and deletes its file.
@@ -60,28 +94,29 @@ class KitchenDatabases {
       for (final account in await readAccounts())
         buildFileName(account.server, account.id),
     };
+    (Object, StackTrace)? failure;
     for (final name in names) {
-      if (!listed.contains(name) && !_open.containsKey(name)) {
+      if (listed.contains(name) || _open.containsKey(name)) continue;
+      try {
         await _deleteFile(name);
+      } on Object catch (error, stack) {
+        failure ??= (error, stack);
       }
+    }
+    if (failure case (final error, final stack)?) {
+      Error.throwWithStackTrace(error, stack);
     }
   }
 
   Future<KitchenDatabase> _openFile(String name) async {
+    await _deleting[name];
     try {
-      await _deleting[name];
-      try {
-        return await _openChecked(name);
-      } on Object catch (error) {
-        if (!_isNoDatabase(error)) rethrow;
-        // It holds only copies of what the servers have.
-        await _files.deleteDatabase(name);
-        return await _openChecked(name);
-      }
-    } on Object {
-      // The next one tries again.
-      final _ = _open.remove(name);
-      rethrow;
+      return await _openChecked(name);
+    } on Object catch (error) {
+      if (!isNoDatabase(error)) rethrow;
+      // It holds only copies of what the servers have.
+      await _files.deleteDatabase(name);
+      return await _openChecked(name);
     }
   }
 
@@ -99,7 +134,7 @@ class KitchenDatabases {
   }
 
   /// Says whether SQLite found the file corrupt (11) or no database (26).
-  bool _isNoDatabase(Object error) {
+  bool isNoDatabase(Object error) {
     final cause = error is DriftRemoteException ? error.remoteCause : error;
     return cause is SqliteException &&
         (cause.resultCode == 11 || cause.resultCode == 26);

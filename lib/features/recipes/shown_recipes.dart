@@ -47,7 +47,7 @@ class ShownRecipes {
 /// Gives everyone with a verdict on a recipe of the kitchen, by name.
 @riverpod
 List<Person> recipePeople(Ref ref, Kitchen kitchen) =>
-    listPeople(ref.watch(keptRecipesProvider(kitchen)).value ?? const []);
+    listPeople(ref.watch(keptCopyProvider(kitchen)).value?.recipes ?? const []);
 
 /// Gives each person's colour, by eater id.
 @riverpod
@@ -61,7 +61,7 @@ Map<String, int> personColours(Ref ref, Kitchen kitchen) {
 /// Gives what the list shows, null until the phone has read it.
 @riverpod
 ShownRecipes? shownRecipes(Ref ref, Kitchen kitchen) {
-  final recipes = ref.watch(keptRecipesProvider(kitchen)).value;
+  final recipes = ref.watch(keptCopyProvider(kitchen)).value?.recipes;
   final kept = ref.watch(keptOrderProvider(kitchen)).value;
   final answer = ref.watch(recipeHitsProvider(kitchen)).value;
   final choice = ref.watch(recipeChoicesProvider(kitchen));

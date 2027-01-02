@@ -76,7 +76,8 @@ Why the recipes are kept as they are: [decision 0021](decisions/0021-every-recip
 1. `KitchenDatabases` gives the one database of an account and deletes it. A list adds its tables to `KitchenDatabase`, with `household` in the key, deletes them in `deleteOtherHouseholds`, and queries them in a DAO of its own. Only `data/database/` imports Drift. Drift does not know of a cascade, so a stream over a table that one empties names the parent table in `readsFrom` too.
 2. A sync writes through `runIfOpen` and one transaction, and asks in it whether the kitchen is still wanted. So nothing is written after a sign-out or for a household the account has left.
 3. A table keeps the server's JSON, taken from the body with `BodyKeepingClient` once the generated call has read it. A type that needs a new field raises `ServerFit.appLevel` in the same change, and every copy is then read again.
-4. `lib/app` starts `RecipeSyncer` when the app starts, comes to the front or changes kitchen, and a screen when a person pulls it down.
+4. `lib/app` starts `RecipeSyncer` when the app starts, comes to the front, changes kitchen or has a kitchen that is newly to be synced, and a screen when a person pulls it down. What is to be synced is said in one place, `KitchenList.isDue`. Photos are fetched after a sync and are no part of it.
+5. A database that SQLite finds corrupt is replaced by the sync that meets it, and a repository is made again for the new one (`KitchenDatabases.watchReplacements`).
 
 ## Kitchens kept apart
 

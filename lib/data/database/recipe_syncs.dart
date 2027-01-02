@@ -8,6 +8,9 @@ class RecipeSyncs extends Table {
   /// How many recipes the server had at the last look.
   IntColumn get total => integer()();
 
+  /// How many recipes the last sync left out, as not understood.
+  IntColumn get leftOut => integer().withDefault(const Constant(0))();
+
   /// Null until the first whole sync.
   DateTimeColumn get syncedAt => dateTime().nullable()();
 

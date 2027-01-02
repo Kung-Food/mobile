@@ -8,60 +8,53 @@ part of 'kept_recipes.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Gives a kitchen's kept recipes, in no order.
+/// Gives a kitchen's copy of the recipes.
 
-@ProviderFor(keptRecipes)
-final keptRecipesProvider = KeptRecipesFamily._();
+@ProviderFor(keptCopy)
+final keptCopyProvider = KeptCopyFamily._();
 
-/// Gives a kitchen's kept recipes, in no order.
+/// Gives a kitchen's copy of the recipes.
 
-final class KeptRecipesProvider
+final class KeptCopyProvider
     extends
-        $FunctionalProvider<
-          AsyncValue<List<RecipeEntry>>,
-          List<RecipeEntry>,
-          Stream<List<RecipeEntry>>
-        >
-    with
-        $FutureModifier<List<RecipeEntry>>,
-        $StreamProvider<List<RecipeEntry>> {
-  /// Gives a kitchen's kept recipes, in no order.
-  KeptRecipesProvider._({
-    required KeptRecipesFamily super.from,
+        $FunctionalProvider<AsyncValue<KeptCopy>, KeptCopy, Stream<KeptCopy>>
+    with $FutureModifier<KeptCopy>, $StreamProvider<KeptCopy> {
+  /// Gives a kitchen's copy of the recipes.
+  KeptCopyProvider._({
+    required KeptCopyFamily super.from,
     required Kitchen super.argument,
   }) : super(
          retry: null,
-         name: r'keptRecipesProvider',
+         name: r'keptCopyProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$keptRecipesHash();
+  String debugGetCreateSourceHash() => _$keptCopyHash();
 
   @override
   String toString() {
-    return r'keptRecipesProvider'
+    return r'keptCopyProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $StreamProviderElement<List<RecipeEntry>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<KeptCopy> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
-  Stream<List<RecipeEntry>> create(Ref ref) {
+  Stream<KeptCopy> create(Ref ref) {
     final argument = this.argument as Kitchen;
-    return keptRecipes(ref, argument);
+    return keptCopy(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is KeptRecipesProvider && other.argument == argument;
+    return other is KeptCopyProvider && other.argument == argument;
   }
 
   @override
@@ -70,28 +63,28 @@ final class KeptRecipesProvider
   }
 }
 
-String _$keptRecipesHash() => r'9ed9307188e6a56b761ce2e56cfc6c127a7ef680';
+String _$keptCopyHash() => r'ca9b8c57f7848044796d50cd1ba4682f4add6767';
 
-/// Gives a kitchen's kept recipes, in no order.
+/// Gives a kitchen's copy of the recipes.
 
-final class KeptRecipesFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<RecipeEntry>>, Kitchen> {
-  KeptRecipesFamily._()
+final class KeptCopyFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<KeptCopy>, Kitchen> {
+  KeptCopyFamily._()
     : super(
         retry: null,
-        name: r'keptRecipesProvider',
+        name: r'keptCopyProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// Gives a kitchen's kept recipes, in no order.
+  /// Gives a kitchen's copy of the recipes.
 
-  KeptRecipesProvider call(Kitchen kitchen) =>
-      KeptRecipesProvider._(argument: kitchen, from: this);
+  KeptCopyProvider call(Kitchen kitchen) =>
+      KeptCopyProvider._(argument: kitchen, from: this);
 
   @override
-  String toString() => r'keptRecipesProvider';
+  String toString() => r'keptCopyProvider';
 }
 
 @ProviderFor(keptCookbooks)
@@ -169,81 +162,6 @@ final class KeptCookbooksFamily extends $Family
 
   @override
   String toString() => r'keptCookbooksProvider';
-}
-
-@ProviderFor(copyProgress)
-final copyProgressProvider = CopyProgressFamily._();
-
-final class CopyProgressProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<CopyProgress>,
-          CopyProgress,
-          Stream<CopyProgress>
-        >
-    with $FutureModifier<CopyProgress>, $StreamProvider<CopyProgress> {
-  CopyProgressProvider._({
-    required CopyProgressFamily super.from,
-    required Kitchen super.argument,
-  }) : super(
-         retry: null,
-         name: r'copyProgressProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$copyProgressHash();
-
-  @override
-  String toString() {
-    return r'copyProgressProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $StreamProviderElement<CopyProgress> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
-
-  @override
-  Stream<CopyProgress> create(Ref ref) {
-    final argument = this.argument as Kitchen;
-    return copyProgress(ref, argument);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is CopyProgressProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$copyProgressHash() => r'c5b98b35677a002b0e58a88ad2063530a8d71a23';
-
-final class CopyProgressFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<CopyProgress>, Kitchen> {
-  CopyProgressFamily._()
-    : super(
-        retry: null,
-        name: r'copyProgressProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  CopyProgressProvider call(Kitchen kitchen) =>
-      CopyProgressProvider._(argument: kitchen, from: this);
-
-  @override
-  String toString() => r'copyProgressProvider';
 }
 
 @ProviderFor(keptOrder)

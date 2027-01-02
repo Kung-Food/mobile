@@ -66,7 +66,7 @@ final class HouseholdTagsProvider
   }
 }
 
-String _$householdTagsHash() => r'1a4fed5adb50249496e48442d345bbc821656d16';
+String _$householdTagsHash() => r'1bfe0e741bb7e262369b9c84a3a8b9f55a77c67c';
 
 final class HouseholdTagsFamily extends $Family
     with $FunctionalFamilyOverride<List<TagCount>, Kitchen> {
