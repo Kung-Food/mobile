@@ -24,6 +24,9 @@ class MemoryAppFiles implements AppFiles {
   String readText(String name) => utf8.decode(files[name]!);
 
   @override
+  Future<String> findFolder() async => '/memory';
+
+  @override
   Future<Uint8List?> read(String name) async {
     if (failsReads || failingReads-- > 0) {
       throw const FileSystemException('Cannot read.');

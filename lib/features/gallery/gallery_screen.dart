@@ -2,16 +2,24 @@ import 'package:flutter/widgets.dart';
 import 'package:kung_food/ui/app_avatar_button.dart';
 import 'package:kung_food/ui/app_button.dart';
 import 'package:kung_food/ui/app_button_variant.dart';
+import 'package:kung_food/ui/app_checkbox.dart';
+import 'package:kung_food/ui/app_chip.dart';
 import 'package:kung_food/ui/app_icon.dart';
 import 'package:kung_food/ui/app_icon_button.dart';
 import 'package:kung_food/ui/app_look.dart';
 import 'package:kung_food/ui/app_notice.dart';
 import 'package:kung_food/ui/app_page.dart';
+import 'package:kung_food/ui/app_person_dot.dart';
+import 'package:kung_food/ui/app_photo.dart';
+import 'package:kung_food/ui/app_picture_row.dart';
 import 'package:kung_food/ui/app_row.dart';
+import 'package:kung_food/ui/app_search_field.dart';
 import 'package:kung_food/ui/app_sheet.dart';
 import 'package:kung_food/ui/app_text.dart';
 import 'package:kung_food/ui/app_text_field.dart';
 import 'package:kung_food/ui/app_toasts.dart';
+import 'package:kung_food/ui/app_verdict.dart';
+import 'package:kung_food/ui/app_verdict_mark.dart';
 import 'package:kung_food/ui/cover/app_cover.dart';
 
 /// All the shared controls on one page, to look at and try.
@@ -43,6 +51,7 @@ class GalleryScreen extends StatelessWidget {
       ..._buildType(context),
       ..._buildColours(context),
       ..._buildButtons(context),
+      ..._buildListControls(context),
       ..._buildRows(context),
       ..._buildAccounts(context),
       ..._buildSheet(context),
@@ -149,6 +158,28 @@ class GalleryScreen extends StatelessWidget {
       ),
     ];
   }
+
+  /// Builds the controls of a list: search, chips, a box to tick, and a row
+  /// with a picture and what people thought.
+  List<Widget> _buildListControls(BuildContext context) => [
+    _buildHeading(context, 'Search and filters'),
+    const _SearchAndFilters(),
+    AppPictureRow(
+      title: 'Lentil soup with lemon',
+      picture: const AppPhoto(title: 'Lentil soup'),
+      lines: const ['45 min · cooked yesterday', 'Ingredient: 2 lemons'],
+      marks: [
+        for (final (tone, verdict) in AppVerdict.values.indexed)
+          AppVerdictMark(
+            name: 'Robin',
+            tone: tone,
+            verdict: verdict,
+            readAs: 'Robin ${verdict.name} it',
+          ),
+      ],
+      onOpen: () => AppToasts.of(context).say('Lentil soup'),
+    ),
+  ];
 
   /// Builds rows of foods with a cover before each.
   List<Widget> _buildRows(BuildContext context) => [
@@ -371,5 +402,71 @@ class _AddressFieldState extends State<_AddressField> {
     example: 'kitchen.example.com',
     controller: _text,
     error: 'That is not a server address.',
+  );
+}
+
+/// A search field, chips of every kind and a box to tick, which all respond.
+class _SearchAndFilters extends StatefulWidget {
+  const _SearchAndFilters();
+
+  @override
+  State<_SearchAndFilters> createState() => _SearchAndFiltersState();
+}
+
+class _SearchAndFiltersState extends State<_SearchAndFilters> {
+  final TextEditingController _typed = TextEditingController();
+  bool _isChosen = false;
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  /// Chooses, or lets go.
+  Future<void> _toggle() async => setState(() => _isChosen = !_isChosen);
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AppSearchField(
+        label: 'Search the gallery',
+        hint: 'Search a name',
+        controller: _typed,
+        onChanged: (_) {},
+        onSearch: () {},
+        onClear: _typed.clear,
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          AppChip(
+            label: 'Robin',
+            leading: const AppPersonDot(name: 'Robin', tone: 2),
+            isChosen: _isChosen,
+            onTap: _toggle,
+          ),
+          AppChip(label: 'Soup', count: 3, onTap: _toggle),
+          const AppChip(label: 'Fish', count: 0, onTap: null),
+          AppChip(label: 'Quickest', isRemovable: true, onTap: _toggle),
+          AppButton(
+            label: 'Filters',
+            icon: AppIcon.filters,
+            variant: AppButtonVariant.secondary,
+            count: 2,
+            readAs: 'Filters, 2 on',
+            onTap: _toggle,
+          ),
+        ],
+      ),
+      AppCheckbox(
+        label: 'Never cooked',
+        isChosen: _isChosen,
+        onChanged: (_) => _toggle(),
+      ),
+    ],
   );
 }

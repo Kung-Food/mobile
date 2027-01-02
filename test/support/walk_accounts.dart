@@ -19,8 +19,8 @@ Future<TestPhone> _createTroubledPhone() async {
   await signInBefore(phone, 'cabin.example.com');
   phone.home.endSignIns();
   cabin
-    ..apiLevel = 2
-    ..oldestAppLevel = 2;
+    ..apiLevel = 3
+    ..oldestAppLevel = 3;
   return phone;
 }
 

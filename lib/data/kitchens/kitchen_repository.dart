@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:kung_food/data/api/ask_server.dart';
 import 'package:kung_food/data/api/generated/api.dart';
 import 'package:kung_food/data/api/server_answer.dart';
+import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/data/kitchens/ask_server_fit.dart';
 import 'package:kung_food/data/kitchens/household_mapping.dart';
 import 'package:kung_food/data/kitchens/kitchen_store.dart';
@@ -21,14 +24,16 @@ part 'kitchen_repository.g.dart';
 KitchenRepository kitchenRepository(Ref ref) => KitchenRepository(
   ref.watch(kitchenStoreProvider),
   ref.watch(signInSessionsProvider),
+  ref.watch(kitchenDatabasesProvider),
 );
 
 /// The servers, accounts and kitchens of this phone.
 class KitchenRepository {
-  KitchenRepository(this._store, this._sessions);
+  KitchenRepository(this._store, this._sessions, this._databases);
 
   final KitchenStore _store;
   final SignInSessions _sessions;
+  final KitchenDatabases _databases;
 
   Future<void>? _refreshing;
   int _choices = 0;
@@ -102,12 +107,28 @@ class KitchenRepository {
     );
     final answer = await askServer(() => api.households.listHouseholds());
     if (answer case Answered(:final value)) {
+      final households = mapHouseholds(value);
       await changeUnlessReplaced(
-        (list) =>
-            list.replaceHouseholds(server, account.id, mapHouseholds(value)),
+        (list) => list.replaceHouseholds(server, account.id, households),
       );
+      // No await from here to the database: a sign-out meanwhile has deleted
+      // it, and opening would make it again.
+      if (_sessions.locks.readGeneration(key) != generation) return;
+      final database = await _databases.openDatabase(server, account.id);
+      await database.runIfOpen(() async {
+        await database.deleteOtherHouseholds({
+          for (final household in households) household.id,
+        });
+        return true;
+      });
     }
   }
+
+  /// Deletes the databases that no listed account has, as a sign-out that the
+  /// app was stopped in leaves one.
+  Future<void> deleteStaleDatabases() => _databases.deleteUnlisted(
+    () async => (await _store.readKitchens()).accounts,
+  );
 
   /// Ends a sign-in on the server and takes the account off the phone, also
   /// when the server cannot be told.
@@ -136,6 +157,11 @@ class KitchenRepository {
         (list) => list.removeAccount(server, accountId),
       );
       locks.advanceGeneration(key);
+      try {
+        await _databases.deleteDatabase(server, accountId);
+      } on FileSystemException {
+        // The account is off the list, so the next start deletes the file.
+      }
       return isTold ? const SignedOut() : SignedOutHereOnly(server.host);
     });
   }

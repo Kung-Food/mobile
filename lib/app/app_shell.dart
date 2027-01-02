@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:kung_food/app/open_page.dart';
 import 'package:kung_food/app/placeholder_page.dart';
 import 'package:kung_food/app/server_notices.dart';
 import 'package:kung_food/app/shell_tab.dart';
@@ -7,6 +8,7 @@ import 'package:kung_food/app/tab_page_route.dart';
 import 'package:kung_food/app/tab_scope.dart';
 import 'package:kung_food/app/tonight_page.dart';
 import 'package:kung_food/domain/kitchen.dart';
+import 'package:kung_food/features/recipes/recipes_screen.dart';
 import 'package:kung_food/ui/app_tab_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,9 +89,15 @@ class _AppShellState extends State<AppShell> {
       );
 
   /// Builds the first page of a tab.
-  Widget _buildFirstPage(ShellTab tab) => tab == ShellTab.tonight
-      ? TonightPage(kitchen: widget.kitchen)
-      : PlaceholderPage(title: tab.title);
+  Widget _buildFirstPage(ShellTab tab) => switch (tab) {
+    ShellTab.tonight => TonightPage(kitchen: widget.kitchen),
+    ShellTab.recipes => RecipesScreen(
+      kitchen: widget.kitchen,
+      onOpenRecipe: (context, title) =>
+          openPage(context, (_) => PlaceholderPage(title: title)),
+    ),
+    _ => PlaceholderPage(title: tab.title),
+  };
 
   /// Notes whether back has something to do in a tab.
   void _rememberBack(ShellTab tab, {required bool canHandle}) {

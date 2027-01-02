@@ -30,6 +30,31 @@ class KitchenList {
     return null;
   }
 
+  /// Says whether a kitchen is one that is synced: listed, signed in, on a
+  /// server that fits, and not suspended.
+  bool isDue(Kitchen kitchen) {
+    final account = findAccount(kitchen.server, kitchen.accountId);
+    return account != null &&
+        !account.isSignedOut &&
+        account.fit == ServerFit.works &&
+        findHousehold(kitchen)?.isSuspended == false;
+  }
+
+  /// Lists the kitchens that are synced, the open one first.
+  List<Kitchen> listDueKitchens() {
+    final due = [
+      for (final account in accounts)
+        for (final household in account.households)
+          Kitchen(
+            server: account.server,
+            accountId: account.id,
+            householdId: household.id,
+          ),
+    ].where(isDue).toList();
+    if (due.remove(open)) due.insert(0, open!);
+    return due;
+  }
+
   /// Opens a kitchen that is listed and not suspended.
   KitchenList openKitchen(Kitchen kitchen) =>
       _canOpen(kitchen) ? KitchenList(accounts: accounts, open: kitchen) : this;

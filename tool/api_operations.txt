@@ -1,4 +1,8 @@
+GetRecipePhotoImage
 GetServer
 GetSignedInAccount
+ListCookbooks
 ListHouseholds
+ListRecipeCopies
+ListRecipeStamps
 StartHouseholdIfNone

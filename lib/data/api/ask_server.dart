@@ -22,7 +22,7 @@ Future<ServerAnswer<T>> askServer<T>(Future<T> Function() call) async {
   } on TypeError catch (error) {
     return NotUnderstood('$error');
   } on ArgumentError catch (error) {
-    final wrong = _describeDecoderError(error);
+    final wrong = describeDecoderError(error);
     if (wrong == null) rethrow;
     return NotUnderstood(wrong);
   } on http.ClientException catch (error) {
@@ -33,7 +33,7 @@ Future<ServerAnswer<T>> askServer<T>(Future<T> Function() call) async {
 
 /// Says what was wrong when [error] is one the generated decoder throws, and
 /// nothing when it is another, such as for a request we built wrongly.
-String? _describeDecoderError(ArgumentError error) {
+String? describeDecoderError(ArgumentError error) {
   final message = error.message;
   // A list of values gives its name and no message.
   if (error.name != null && message == null) {

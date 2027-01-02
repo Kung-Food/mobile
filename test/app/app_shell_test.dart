@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final title in ['Recipes', 'Plan', 'Pantry', 'Shopping']) {
+  for (final title in ['Plan', 'Pantry', 'Shopping']) {
     testWidgets('$title shows its title and that it is not built', (
       tester,
     ) async {
@@ -64,15 +64,15 @@ void main() {
     tester,
   ) async {
     await startApp(tester);
-    await selectTab(tester, 'Recipes');
+    await selectTab(tester, 'Plan');
     await openLongPage(tester, 'A recipe');
     await tester.drag(find.text('A recipe'), const Offset(0, -300));
     await tester.pumpAndSettle();
     final place = tester.getTopLeft(find.text('A recipe'));
 
-    await selectTab(tester, 'Plan');
+    await selectTab(tester, 'Pantry');
     expect(find.text('A recipe'), findsNothing);
-    await selectTab(tester, 'Recipes');
+    await selectTab(tester, 'Plan');
 
     expect(tester.getTopLeft(find.text('A recipe')), place);
   });
@@ -80,7 +80,7 @@ void main() {
   testWidgets('a tap on the current tab goes back to its first page, and from '
       'there to the top', (tester) async {
     await startApp(tester);
-    await selectTab(tester, 'Recipes');
+    await selectTab(tester, 'Plan');
     // A short screen with large text, so that the first page scrolls.
     tester.view.physicalSize = const Size(320, 300);
     tester.platformDispatcher.textScaleFactorTestValue = 3;
@@ -93,11 +93,11 @@ void main() {
     expect(scrolled.dy, lessThan(top.dy));
     await openLongPage(tester, 'A recipe');
 
-    await selectTab(tester, 'Recipes');
+    await selectTab(tester, 'Plan');
     expect(find.text('A recipe'), findsNothing);
     expect(tester.getTopLeft(find.text(_placeholder)), scrolled);
 
-    await selectTab(tester, 'Recipes');
+    await selectTab(tester, 'Plan');
     expect(tester.getTopLeft(find.text(_placeholder)), top);
   });
 
@@ -179,7 +179,7 @@ void main() {
 
   testWidgets('on iPhone a swipe from the edge goes back', (tester) async {
     await startApp(tester);
-    await selectTab(tester, 'Recipes');
+    await selectTab(tester, 'Plan');
     await openLongPage(tester, 'A recipe');
 
     await tester.dragFrom(const Offset(5, 400), const Offset(350, 0));
@@ -236,15 +236,15 @@ void main() {
     'other',
     (tester) async {
       await startApp(tester);
-      await selectTab(tester, 'Recipes');
-      await openLongPage(tester, 'A recipe');
       await selectTab(tester, 'Plan');
+      await openLongPage(tester, 'A recipe');
+      await selectTab(tester, 'Pantry');
       await openLongPage(tester, 'A week');
 
       await swipeBackOnAndroid(tester);
 
       expect(find.text('A week'), findsNothing);
-      await selectTab(tester, 'Recipes');
+      await selectTab(tester, 'Plan');
       expect(find.text('A recipe'), findsOneWidget);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:kung_food/data/database/database_files.dart';
+import 'package:kung_food/data/database/device_database_files.dart';
 import 'package:kung_food/data/kitchens/kitchen_repository.dart';
 import 'package:kung_food/data/kitchens/kitchen_store.dart';
 import 'package:kung_food/data/session/sign_in_sessions.dart';
@@ -21,6 +23,7 @@ import 'fake_secure_store.dart';
 import 'fake_server.dart';
 import 'fake_sign_in_sheet.dart';
 import 'memory_app_files.dart';
+import 'memory_database_files.dart';
 
 /// A phone with fakes for what is the phone's, and servers to reach. What it
 /// keeps stays when the app is started again.
@@ -28,6 +31,11 @@ class TestPhone {
   final FakeClock clock = FakeClock();
   final FakeSecureStore secrets = FakeSecureStore();
   final MemoryAppFiles files = MemoryAppFiles();
+  final MemoryDatabaseFiles databases = MemoryDatabaseFiles();
+
+  /// What the app keeps its databases in, which is [databases] unless a test
+  /// wants others.
+  late DatabaseFiles databaseFiles = databases;
   late final FakeNetwork network = FakeNetwork(clock);
   late final FakeSignInSheet sheet = FakeSignInSheet(allowOnPage);
 
@@ -43,6 +51,7 @@ class TestPhone {
     clockProvider.overrideWithValue(clock),
     secureStoreProvider.overrideWithValue(secrets),
     appFilesProvider.overrideWithValue(files),
+    databaseFilesProvider.overrideWithValue(databaseFiles),
     signInSheetProvider.overrideWithValue(sheet),
     phoneNameProvider.overrideWithValue(const FakePhoneName()),
     phoneHttpClientProvider.overrideWithValue(network),

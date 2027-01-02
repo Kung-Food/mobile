@@ -49,6 +49,7 @@ const folderRules = {
   'kitchen': FolderRule(dartLibraries: {'dart:collection'}),
   'domain': FolderRule(
     folders: {'kitchen'},
+    packages: {'package:unorm_dart/unorm_dart.dart'},
     dartLibraries: {'dart:collection', 'dart:convert', 'dart:math'},
   ),
   'platform': FolderRule(
@@ -88,13 +89,26 @@ const folderRules = {
   'features': FolderRule(
     folders: {'data', 'domain', 'kitchen', 'platform', 'ui'},
     packages: {'package:flutter/widgets.dart', ..._riverpod},
-    dartLibraries: {'dart:async', 'dart:collection', 'dart:math'},
+    dartLibraries: {
+      'dart:async',
+      'dart:collection',
+      'dart:math',
+      'dart:typed_data',
+    },
   ),
   'app': FolderRule(
     folders: {'data', 'domain', 'features', 'platform', 'ui'},
     packages: {..._flutterForLook, ..._riverpod},
     dartLibraries: {'dart:async', 'dart:ui'},
   ),
+};
+
+/// Packages that only `lib/data/database` may import, beside those of data.
+const _packagesOfDatabase = {
+  'package:drift/drift.dart',
+  'package:drift/native.dart',
+  'package:drift/remote.dart',
+  'package:sqlite3/common.dart',
 };
 
 const _mainRule = FolderRule(
@@ -195,7 +209,10 @@ String? _explainRefusal(
   }
   const ours = 'package:kung_food/';
   if (address.startsWith('package:') && !address.startsWith(ours)) {
-    return rule.packages.contains(address)
+    final isOfDatabase =
+        path.startsWith('data/database/') &&
+        _packagesOfDatabase.contains(address);
+    return rule.packages.contains(address) || isOfDatabase
         ? null
         : '${folder ?? path} may import ${_list(rule.packages)}.';
   }

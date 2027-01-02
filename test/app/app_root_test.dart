@@ -67,7 +67,7 @@ void main() {
 
   for (final (level, words) in [
     (0, 'home.example.com needs an update before this app can use it.'),
-    (2, 'Update the Kung Food app to use home.example.com.'),
+    (3, 'Update the Kung Food app to use home.example.com.'),
   ]) {
     testWidgets('an update that is needed is named above the tab bar: '
         'level $level', (tester) async {

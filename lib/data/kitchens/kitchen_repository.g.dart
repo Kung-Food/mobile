@@ -58,4 +58,4 @@ final class KitchenRepositoryProvider
   }
 }
 
-String _$kitchenRepositoryHash() => r'44743244c8f4ddbdaeb6b83d3137a9b9725597cb';
+String _$kitchenRepositoryHash() => r'0d1b875b50be4bbe205aba5078583a37c8865799';

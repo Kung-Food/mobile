@@ -68,18 +68,14 @@ void main() {
     expect(dark, contains('tint: Color(0xFF111714),'));
   });
 
-  test(
-    'admin, the covers, books, people and Nuxt variables are no colours',
-    () {
-      final source = writeColorsSource(_css);
+  test('admin, the covers, books and Nuxt variables are no colours', () {
+    final source = writeColorsSource(_css);
 
-      expect(source, isNot(contains('cover')));
-      expect(source, isNot(contains('book')));
-      expect(source, isNot(contains('person')));
-      expect(source, isNot(contains('uiBg')));
-      expect(source, isNot(contains('0xFF000000')));
-    },
-  );
+    expect(source, isNot(contains('cover')));
+    expect(source, isNot(contains('book')));
+    expect(source, isNot(contains('uiBg')));
+    expect(source, isNot(contains('0xFF000000')));
+  });
 
   const refused = {
     'a colour written another way': '--kf-scrim: rgb(0 0 0 / 0.2);',
@@ -88,6 +84,12 @@ void main() {
         '--kf-scrim: var(--kf-veil); --kf-veil: var(--kf-scrim);',
   };
   for (final MapEntry(key: name, value: declaration) in refused.entries) {
+    test('the colours of people are among the colours', () {
+      final source = writeColorsSource(_css);
+
+      expect(source, contains('person1: Color(0xFFF2B632),'));
+    });
+
     test('fails on $name, saying which', () {
       final css = _css.replaceFirst('.light {', '.light {\n  $declaration');
 
