@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:kung_food/data/database/kitchen_databases.dart';
 import 'package:kung_food/features/recipe/recipe_screen.dart';
+import 'package:kung_food/ui/app_photo.dart';
 
 import '../../support/breakable_database_files.dart';
 import '../../support/fake_recipe.dart';
+import '../../support/fake_server.dart';
 import '../../support/load_fonts.dart';
 import '../../support/open_recipe.dart';
 import '../../support/signed_in_app.dart';
@@ -55,6 +57,89 @@ void main() {
     expect(find.text('This recipe was deleted.'), findsNothing);
   });
 
+  /// A recipe of 4 with a line of flour, and one that uses another recipe.
+  FakeRecipe buildLinking(String id, String title, String other, int cups) =>
+      FakeRecipe(
+        id,
+        title: title,
+        detail: {
+          'yield': {
+            'amount': FakeRecipe.buildFraction(4),
+            'amountTo': null,
+            'unit': null,
+          },
+          'ingredientGroups': [
+            {
+              'id': 'g',
+              'name': null,
+              'lines': [
+                FakeRecipe.buildLine('flour', {
+                  'quantity': FakeRecipe.buildFraction(cups),
+                  'unit': 'cup',
+                }),
+                FakeRecipe.buildLine('again', {
+                  'subRecipe': {'id': other, 'title': other, 'scale': null},
+                }),
+              ],
+            },
+          ],
+        },
+      );
+
+  for (final isReplaced in [false, true]) {
+    testWidgets('a recipe reopens as its page was left, whatever was chosen on '
+        'another${isReplaced ? ', after a replaced database' : ''}', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      phone.home.recipes['flat'] = [
+        buildLinking('a', 'Apple', 'b', 2),
+        buildLinking('b', 'Bread', 'a', 3),
+      ];
+      await openRecipePage(tester, phone, 'Apple');
+      if (isReplaced) {
+        files.damageOpen();
+        await pullRecipe(tester);
+      }
+      await tapSettled(tester, find.text('Recipe: b'));
+      await chooseRecipeUnits(tester, 'Metric');
+      await leavePage(tester);
+
+      await chooseRecipeScale(tester, '2×');
+      await leavePage(tester);
+      await tapSettled(tester, find.text('Apple'));
+
+      expect(find.text('4 cups'), findsOneWidget);
+      semantics.dispose();
+    });
+  }
+
+  testWidgets('a recipe gone while another was not understood is not called '
+      'deleted', (tester) async {
+    await openRecipePage(tester, phone, 'Bean stew');
+
+    phone.home.recipes['flat'] = [
+      buildDough(),
+      FakeRecipe('odd', detail: {'ingredientGroups': 'not understood'}),
+    ];
+    await pullRecipe(tester);
+
+    expect(find.text('This recipe is not on the phone.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a recipe gone with all the others is called deleted once the '
+      'sync ends', (tester) async {
+    await openRecipePage(tester, phone, 'Bean stew');
+
+    // None of the kept ones is left, so the copy is whole only at the end.
+    phone.home.recipes['flat'] = [FakeRecipe('new')];
+    await pullRecipe(tester);
+
+    expect(find.text('This recipe was deleted.'), findsOneWidget);
+  });
+
   testWidgets('two pages of one recipe do not move each other, and the scale '
       'chosen last is kept', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -90,14 +175,17 @@ void main() {
     await openRecipePage(tester, phone, 'Loop');
     await tapSettled(tester, find.text('Recipe: Loop'));
 
+    await chooseRecipeUnits(tester, 'Metric');
+    await chooseRecipeUnits(tester, 'US');
     await chooseRecipeScale(tester, '3×');
-    expect(find.text('6 cups'), findsOneWidget);
+    await chooseRecipeUnits(tester, 'Metric');
+    expect(find.text('1.425 L'), findsOneWidget);
     await leavePage(tester);
 
     expect(find.text('2 cups'), findsOneWidget);
     await leavePage(tester);
     await tapSettled(tester, find.text('Loop'));
-    expect(find.text('6 cups'), findsOneWidget);
+    expect(find.text('1.425 L'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -157,7 +245,9 @@ void main() {
     expect(find.text('In Weeknights and Baking'), findsOneWidget);
 
     phone.home.recipes['flat'] = [
-      buildStew()..cookbookIds = ['baking'],
+      buildStew()
+        ..cookbookIds = ['baking']
+        ..photoVersion = 'v2',
       buildDough(),
     ];
     // The sync stops after the recipes, so that only their copies are new.
@@ -166,6 +256,10 @@ void main() {
     await pullRecipe(tester);
 
     expect(find.text('In Baking'), findsOneWidget);
+    expect(
+      tester.widget<AppPhoto>(find.byType(AppPhoto).last).bytes,
+      FakeServer.buildPhotoBytes('v2 1280.webp'),
+    );
     await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
   });

@@ -21,6 +21,6 @@ final class RecipeUnreadable extends KeptRecipe {
 final class RecipeNotKept extends KeptRecipe {
   const RecipeNotKept({this.isCopyWhole = false});
 
-  /// Whether the kitchen's copy is a whole one, so that what it lacks is gone.
+  /// Whether the kitchen's copy has every recipe, so that what it lacks is gone.
   final bool isCopyWhole;
 }

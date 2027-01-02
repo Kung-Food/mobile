@@ -137,20 +137,19 @@ class RecipeRepository {
         );
       });
 
-  /// Keeps a scale or units chosen for a recipe, what is not given staying as
-  /// it was. Dropped after a sign-out.
+  /// Keeps the scale and units of a recipe's page, the units also as those
+  /// chosen last. Dropped after a sign-out.
   Future<void> keepChoice(
     String recipeId, {
-    Rational? scale,
-    AmountView? view,
+    required Rational scale,
+    required AmountView view,
   }) => _database.runIfOpen(
     () => _database.transaction(() async {
       await _database.recipePageDao.writeChoice(
         _household,
         recipeId,
-        scale: scale?.toString(),
-        view: view?.name,
-        usualView: _usualView.name,
+        scale: '$scale',
+        view: view.name,
       );
       return true;
     }),

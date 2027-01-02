@@ -183,7 +183,7 @@ void main() {
   });
 
   testWidgets('a recipe that a line uses opens at the scale of the line, which '
-      'is kept only when it is changed there', (tester) async {
+      'is kept once something is chosen there', (tester) async {
     final semantics = tester.ensureSemantics();
     await openStew(tester);
     await chooseScale(tester, '2×');
@@ -200,9 +200,9 @@ void main() {
     await goBack(tester);
     await goBack(tester);
 
-    // As the list opens it, it has its own scale and the units chosen there.
+    // As the list opens it, it is as that page was left.
     await tapSettled(tester, find.text('Pizza dough'));
-    expect(find.text('700 mL'), findsOneWidget);
+    expect(find.text('350 mL'), findsOneWidget);
 
     await goBack(tester);
     await tapSettled(tester, find.text('Bean stew'));

@@ -41,64 +41,50 @@ class ScaleControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = AppText.read(context);
     final base = recipeYield?.amount;
-    // One row, the stepper taking what the others leave, unless the text is
-    // very large.
-    final isOneRow =
-        base != null && MediaQuery.textScalerOf(context).scale(10) <= 13;
-    final others = Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        Flexible(
-          child: AppButton(
-            label: describeView(view),
-            readAs: 'Units, ${describeView(view)}',
-            variant: AppButtonVariant.secondary,
-            trailingIcon: AppIcon.expand,
-            onTap: () async => onOpenUnits(),
-          ),
-        ),
-        if (base != null)
-          AppIconButton(
-            icon: AppIcon.more,
-            label: 'More ways to scale',
-            onTap: () async => onOpenScales(),
-          ),
-      ],
+    final units = AppButton(
+      label: describeView(view),
+      readAs: 'Units, ${describeView(view)}',
+      variant: AppButtonVariant.secondary,
+      trailingIcon: AppIcon.expand,
+      onTap: () async => onOpenUnits(),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (isOneRow)
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: _buildStepper(context, recipeYield!, base),
-                ),
-              ),
-              others,
-            ],
-          )
-        else
+        if (base == null)
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (base == null)
-                AppButton(
-                  label: 'Scale',
-                  variant: AppButtonVariant.secondary,
-                  trailingIcon: AppIcon.expand,
-                  onTap: () async => onOpenScales(),
-                )
-              else
-                _buildStepper(context, recipeYield!, base),
-              others,
+              AppButton(
+                label: 'Scale',
+                variant: AppButtonVariant.secondary,
+                trailingIcon: AppIcon.expand,
+                onTap: () async => onOpenScales(),
+              ),
+              units,
             ],
+          )
+        else
+          _buildStepper(
+            context,
+            recipeYield!,
+            base,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                units,
+                AppIconButton(
+                  icon: AppIcon.more,
+                  label: 'More ways to scale',
+                  onTap: () async => onOpenScales(),
+                ),
+              ],
+            ),
+            // The units, the gap and "…".
+            trailingWidth:
+                AppButton.measureWidth(context, describeView(view)) + 8 + 48,
           ),
         if (factor != Rational.one)
           Wrap(
@@ -120,8 +106,10 @@ class ScaleControls extends StatelessWidget {
   Widget _buildStepper(
     BuildContext context,
     RecipeYield recipeYield,
-    Rational base,
-  ) {
+    Rational base, {
+    required Widget trailing,
+    required double trailingWidth,
+  }) {
     final servings = base * factor;
     Future<void> scaleTo(Rational wanted) =>
         onScale(ServingsScale.calculateFactor(base, wanted));
@@ -152,6 +140,8 @@ class ScaleControls extends StatelessWidget {
         if (_isWholeNumber(typed)) scaleToTyped(typed);
       },
       onEntered: scaleToTyped,
+      trailing: trailing,
+      trailingWidth: trailingWidth,
     );
   }
 

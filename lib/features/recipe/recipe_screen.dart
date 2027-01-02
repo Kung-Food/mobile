@@ -70,8 +70,8 @@ class RecipeScreen extends ConsumerStatefulWidget {
   /// What the page is called until the recipe is read.
   final String title;
 
-  /// The scale of the line this was opened from, which is kept only when it is
-  /// changed here.
+  /// The scale of the line this was opened from, which is kept only once
+  /// something is chosen here.
   final Rational? startScale;
 
   /// Opens another recipe, over the context given.
@@ -93,19 +93,20 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
   Kitchen get _kitchen => widget.kitchen;
   String get _id => widget.recipeId;
 
+  // Each is chosen on a page that shows amounts, which has both.
   Future<void> _changeScale(Rational scale) {
     setState(() => _scale = scale);
-    return ref
-        .read(keptChoiceProvider(_kitchen, _id).notifier)
-        .keepChoice(scale: scale);
+    return _keepChoice();
   }
 
   Future<void> _changeView(AmountView view) {
     setState(() => _view = view);
-    return ref
-        .read(keptChoiceProvider(_kitchen, _id).notifier)
-        .keepChoice(view: view);
+    return _keepChoice();
   }
+
+  Future<void> _keepChoice() => ref
+      .read(keptChoiceProvider(_kitchen, _id).notifier)
+      .keepChoice(scale: _scale!, view: _view!);
 
   /// Syncs the kitchen, and then asks for the large photo again.
   Future<void> _pull() async {
@@ -122,8 +123,10 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
   /// Opens the kitchen's database again, and mends it if its file is damaged.
   Future<void> _readAgain() async {
     final syncer = ref.read(recipeSyncerProvider);
+    final opener = ref.read(recipeOpenerProvider);
     ref.invalidate(recipeRepositoryProvider(_kitchen));
     await syncByHand(syncer, _kitchen, isRepair: true);
+    await opener.copyLargePhoto(_kitchen, _id);
   }
 
   Future<void> _openLink(Uri address) async {

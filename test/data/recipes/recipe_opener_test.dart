@@ -170,6 +170,18 @@ void main() {
     expect(await readLargePhoto('soup', 'v2'), isNull);
   });
 
+  test('several who ask for one photo make one request', () async {
+    late Future<void> opening;
+    final hold = await recipes.holdAt(_photo, () => opening = open());
+    final asked = [
+      for (var at = 0; at < 3; at++) readOpener().copyLargePhoto(flat, 'soup'),
+    ];
+    hold.complete();
+    await Future.wait([opening, ...asked]);
+
+    expect(listPhotoRequests(), [_photo]);
+  });
+
   test('a pull that joins the fetch of a photo that changed meanwhile asks '
       'for the new one', () async {
     late Future<void> opening;

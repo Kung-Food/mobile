@@ -111,8 +111,11 @@ void main() {
       () async {
         expect(await readChoice('soup'), usual);
 
-        await repository.keepChoice('soup', scale: half);
-        await repository.keepChoice('soup', view: AmountView.metric);
+        await repository.keepChoice(
+          'soup',
+          scale: half,
+          view: AmountView.metric,
+        );
         recipes.restart();
         repository = await recipes.readRepository(flat);
 
@@ -123,7 +126,11 @@ void main() {
     test('of units is where a recipe with none starts, at 1', () async {
       await repository.keepOrder(RecipeOrder.newest);
 
-      await repository.keepChoice('soup', view: AmountView.grams);
+      await repository.keepChoice(
+        'soup',
+        scale: Rational.one,
+        view: AmountView.grams,
+      );
 
       expect(
         await readChoice('stew'),
@@ -134,16 +141,8 @@ void main() {
       expect((await readChoice('stew')).view, AmountView.grams);
     });
 
-    test('of a scale alone keeps the units it was shown in', () async {
-      await repository.keepChoice('soup', scale: half);
-
-      await repository.keepChoice('stew', view: AmountView.metric);
-
-      expect(await readChoice('soup'), ScaleChoice(half, AmountView.us));
-    });
-
     test('is still there after the recipe is copied again', () async {
-      await repository.keepChoice('soup', scale: half);
+      await repository.keepChoice('soup', scale: half, view: AmountView.us);
       soup.title = 'Better soup';
 
       await recipes.sync(flat);
@@ -154,7 +153,7 @@ void main() {
     test(
       'goes with its recipe, and none is kept for one that is gone',
       () async {
-        await repository.keepChoice('soup', scale: half);
+        await repository.keepChoice('soup', scale: half, view: AmountView.us);
         final seen = <Rational>[];
         final watching = repository
             .watchChoice('soup')
@@ -164,7 +163,7 @@ void main() {
         recipes.phone.home.recipes['flat']!.remove(soup);
 
         await recipes.sync(flat);
-        await repository.keepChoice('soup', scale: half);
+        await repository.keepChoice('soup', scale: half, view: AmountView.us);
         await pumpEventQueue();
 
         expect((seen.first, seen.last), (half, Rational.one));
@@ -172,7 +171,11 @@ void main() {
     );
 
     test('of a scale that does not read, or is not above zero, is 1', () async {
-      await repository.keepChoice('soup', view: AmountView.ounces);
+      await repository.keepChoice(
+        'soup',
+        scale: Rational.one,
+        view: AmountView.ounces,
+      );
       for (final scale in ['0', '-1', '1/0', 'twice']) {
         writeSql("UPDATE recipe_choices SET scale = '$scale'");
 
@@ -198,7 +201,7 @@ void main() {
           .readRepository(recipes.data)
           .signOut(flat.server, flat.accountId);
 
-      await repository.keepChoice('soup', scale: half);
+      await repository.keepChoice('soup', scale: half, view: AmountView.us);
 
       expect(recipes.phone.databases.databases, isEmpty);
     });

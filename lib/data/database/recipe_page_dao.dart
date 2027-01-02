@@ -29,13 +29,14 @@ class RecipePageDao extends DatabaseAccessor<KitchenDatabase>
   static const largePhotosKept = 100;
 
   /// Gives the kept copy of a recipe, null for none, and whether the copy of
-  /// its household is a whole one.
+  /// its household is a whole one with no recipe left out.
   Stream<({RecipeCopyRow? copy, bool isSynced})> watchCopy(
     String household,
     String id,
   ) =>
       customSelect(
-        'SELECT s.synced_at IS NOT NULL AS synced, c.id, c.stamp, c.listing, '
+        'SELECT s.synced_at IS NOT NULL AND s.left_out = 0 AS synced, '
+        'c.id, c.stamp, c.listing, '
         'c.recipe FROM (SELECT 1) '
         'LEFT JOIN recipe_syncs s ON s.household = ?1 '
         'LEFT JOIN recipe_copies c ON c.household = ?1 AND c.id = ?2',
@@ -52,7 +53,7 @@ class RecipePageDao extends DatabaseAccessor<KitchenDatabase>
                   listing: row.read<String>('listing'),
                   recipe: row.read<String>('recipe'),
                 ),
-          isSynced: row.read<bool>('synced'),
+          isSynced: row.read<bool?>('synced') ?? false,
         ),
       );
 
@@ -103,23 +104,20 @@ class RecipePageDao extends DatabaseAccessor<KitchenDatabase>
         ),
       );
 
-  /// Keeps what is given of a recipe's choice. A [view] is also the units
-  /// chosen last. Nothing is kept of a recipe that is not kept.
+  /// Keeps a recipe's choice, its [view] also as the units chosen last. No
+  /// choice is kept of a recipe that is not kept.
   Future<void> writeChoice(
     String household,
     String recipe, {
-    required String? scale,
-    required String? view,
-    required String usualView,
+    required String scale,
+    required String view,
   }) async {
-    if (view != null) {
-      await into(listChoices).insertOnConflictUpdate(
-        ListChoicesCompanion.insert(
-          household: household,
-          amountView: Value(view),
-        ),
-      );
-    }
+    await into(listChoices).insertOnConflictUpdate(
+      ListChoicesCompanion.insert(
+        household: household,
+        amountView: Value(view),
+      ),
+    );
     final copy =
         await (selectOnly(recipeCopies)
               ..addColumns([recipeCopies.id])
@@ -129,21 +127,12 @@ class RecipePageDao extends DatabaseAccessor<KitchenDatabase>
               ))
             .getSingleOrNull();
     if (copy == null) return;
-    final kept =
-        await (select(recipeChoices)..where(
-              (row) =>
-                  row.household.equals(household) & row.recipe.equals(recipe),
-            ))
-            .getSingleOrNull();
-    final last = await (select(
-      listChoices,
-    )..where((row) => row.household.equals(household))).getSingleOrNull();
     await into(recipeChoices).insertOnConflictUpdate(
       RecipeChoiceRow(
         household: household,
         recipe: recipe,
-        scale: scale ?? kept?.scale ?? '1',
-        view: view ?? kept?.view ?? last?.amountView ?? usualView,
+        scale: scale,
+        view: view,
       ),
     );
   }

@@ -58,6 +58,12 @@ FakeRecipe buildOdd() => FakeRecipe(
           buildDoughLine('plain'),
           buildDoughLine('unmatched', hasAmount: true),
           buildDoughLine('many', times: 200),
+          // An amount in a unit this app does not know.
+          FakeRecipe.buildLine('smidgen', {
+            'quantity': FakeRecipe.buildFraction(1),
+            'unit': 'smidgen',
+            'subRecipe': {'id': 'dough', 'title': 'Pizza dough', 'scale': null},
+          }),
         ],
       },
     ],
@@ -105,7 +111,7 @@ void main() {
     await chooseRecipeScale(tester, '2×');
 
     expect(find.text('taste and adjust'), findsOneWidget);
-    expect(find.text('not scaled'), findsOneWidget);
+    expect(find.text('not scaled'), findsNWidgets(2));
     expect(find.bySemanticsLabel(RegExp('Scaled by 2×')), findsOneWidget);
     await tapSettled(tester, find.text('Instructions'));
     for (final (food, words) in [
@@ -131,7 +137,8 @@ void main() {
     await tapSettled(tester, find.text('Odd pot'));
 
     expect(find.text('Recipe: Pizza dough'), findsOneWidget);
-    expect(find.text('Recipe: Pizza dough · Not scaled'), findsOneWidget);
+    // One has an amount with no factor, and one is shown as written.
+    expect(find.text('Recipe: Pizza dough · Not scaled'), findsNWidgets(2));
     await tapSettled(tester, find.text('Recipe: Pizza dough'));
     expect(find.text('6 cups'), findsOneWidget);
     await leavePage(tester);

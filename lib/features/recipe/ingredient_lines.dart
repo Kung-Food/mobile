@@ -92,7 +92,8 @@ class IngredientLines extends StatelessWidget {
             describeLinkedRecipe(
               linked.title,
               times,
-              isUnmatched: line.quantity != null && times == null,
+              isUnmatched:
+                  times == null && (line.quantity != null || line.isAsWritten),
             ),
             style: text.muted.copyWith(
               decoration: TextDecoration.underline,

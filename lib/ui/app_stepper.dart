@@ -16,6 +16,8 @@ class AppStepper extends StatefulWidget {
     required this.onMore,
     required this.onTyped,
     required this.onEntered,
+    this.trailing,
+    this.trailingWidth = 0,
     super.key,
   });
 
@@ -38,13 +40,22 @@ class AppStepper extends StatefulWidget {
   /// field then shows [value] again.
   final ValueChanged<String> onEntered;
 
+  /// What stands level with the box, which then takes the room that is left.
+  /// It goes under where it does not fit beside.
+  final Widget? trailing;
+
+  /// How wide [trailing] is, to tell whether it fits.
+  final double trailingWidth;
+
   @override
   State<AppStepper> createState() => _AppStepperState();
 }
 
 class _AppStepperState extends State<AppStepper> {
-  /// What the two steps, the edge and the gap take.
-  static const _otherWidth = 48.0 + 48 + 2 + 4;
+  /// What the two steps and the edge take.
+  static const _stepsWidth = 48.0 + 48 + 2;
+  static const _leastFieldWidth = 48.0;
+  static const _gap = 8.0;
   static const _leastNumberWidth = 20.0;
 
   late final TextEditingController _typed = TextEditingController(
@@ -104,17 +115,9 @@ class _AppStepperState extends State<AppStepper> {
     final colors = AppLook.readColors(context);
     final text = AppText.read(context);
     final name = widget.label.toLowerCase();
-    // Very large text leaves no room beside the number.
-    final isLarge = MediaQuery.textScalerOf(context).scale(10) >= 15;
-    final unit = Text(
-      widget.unit,
-      style: text.strongBody,
-      maxLines: isLarge ? null : 1,
-      overflow: isLarge ? null : TextOverflow.ellipsis,
-    );
     Widget buildField({required bool hasUnit}) => IntrinsicWidth(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 48),
+        constraints: const BoxConstraints(minWidth: _leastFieldWidth),
         child: Semantics(
           label: widget.label,
           child: TextField(
@@ -145,7 +148,11 @@ class _AppStepperState extends State<AppStepper> {
                   ? ExcludeSemantics(
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(start: 4),
-                        child: unit,
+                        child: Text(
+                          widget.unit,
+                          style: text.strongBody,
+                          maxLines: 1,
+                        ),
                       ),
                     )
                   : null,
@@ -163,7 +170,7 @@ class _AppStepperState extends State<AppStepper> {
       label: label,
       onTap: step == null ? null : () => _takeStep(step),
     );
-    Widget buildRow({required bool hasUnit}) => TextFieldTapRegion(
+    Widget buildBox({required bool hasUnit}) => TextFieldTapRegion(
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.surface,
@@ -173,14 +180,15 @@ class _AppStepperState extends State<AppStepper> {
         child: Padding(
           padding: const EdgeInsets.all(1),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: widget.trailing == null
+                ? MainAxisSize.min
+                : MainAxisSize.max,
             children: [
               buildStep(AppIcon.remove, 'Fewer $name', widget.onFewer),
               Flexible(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: hasUnit ? double.infinity : 96,
-                  ),
+                fit: widget.trailing == null ? FlexFit.loose : FlexFit.tight,
+                child: Center(
+                  widthFactor: 1,
                   child: buildField(hasUnit: hasUnit),
                 ),
               ),
@@ -190,24 +198,69 @@ class _AppStepperState extends State<AppStepper> {
         ),
       ),
     );
-    // The unit is left out where the whole of it has no room.
-    final row = isLarge
-        ? buildRow(hasUnit: false)
-        : LayoutBuilder(
-            builder: (context, constraints) => buildRow(
-              hasUnit: constraints.maxWidth >= _measureWhole(context),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final (numberWidth, unitWidth) = _measureWords(context);
+        final trailing = widget.trailing;
+        final isBeside =
+            trailing != null &&
+            constraints.maxWidth >=
+                _stepsWidth +
+                    max(_leastFieldWidth, numberWidth) +
+                    _gap +
+                    widget.trailingWidth;
+        final boxWidth = isBeside
+            ? constraints.maxWidth - _gap - widget.trailingWidth
+            : constraints.maxWidth;
+        // The 4 is between the number and the unit.
+        final hasUnit = boxWidth >= _stepsWidth + numberWidth + 4 + unitWidth;
+        final box = buildBox(hasUnit: hasUnit);
+        // The box stays the first of the row, so that the field keeps its
+        // focus when what is beside it moves.
+        final row = Row(
+          mainAxisSize: trailing == null ? MainAxisSize.min : MainAxisSize.max,
+          children: [
+            Flexible(
+              fit: trailing == null ? FlexFit.loose : FlexFit.tight,
+              child: box,
             ),
-          );
-    if (!isLarge) return row;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [row, unit],
+            if (isBeside) ...[const SizedBox(width: _gap), trailing],
+          ],
+        );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            row,
+            if (!hasUnit)
+              ExcludeSemantics(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: trailing == null ? 0 : boxWidth,
+                    maxWidth: boxWidth,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      widget.unit,
+                      style: text.muted,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            if (!isBeside && trailing != null) ...[
+              const SizedBox(height: _gap),
+              trailing,
+            ],
+          ],
+        );
+      },
     );
   }
 
-  /// Gives how wide the stepper is with its number and its unit.
-  double _measureWhole(BuildContext context) {
+  /// Gives how wide the number with its cursor is, and the unit.
+  (double, double) _measureWords(BuildContext context) {
     double measure(String words) {
       final painter = TextPainter(
         text: TextSpan(text: words, style: AppText.read(context).strongBody),
@@ -220,8 +273,9 @@ class _AppStepperState extends State<AppStepper> {
       return width;
     }
 
-    // The cursor stands beside the number.
-    final number = max(_leastNumberWidth, measure(widget.value) + 4);
-    return _otherWidth + number + measure(widget.unit);
+    return (
+      max(_leastNumberWidth, measure(widget.value) + 4),
+      measure(widget.unit),
+    );
   }
 }

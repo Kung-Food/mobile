@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kung_food/ui/app_icon.dart';
 import 'package:kung_food/ui/app_photo.dart';
+import 'package:kung_food/ui/app_stepper.dart';
 import 'package:kung_food/ui/app_tabs.dart';
 
 import '../../support/fake_recipe.dart';
@@ -69,23 +70,88 @@ void main() {
     });
   }
 
-  testWidgets('the stepper says its unit whole, or not at all', (tester) async {
-    await openOnScreen(tester, const Size(392, 800));
-    await chooseRecipeUnits(tester, 'Grams');
-    final unit = find.text('servings');
-    expect(unit, findsOneWidget);
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.descendant(of: unit, matching: find.byType(RichText)),
-    );
-    expect(
-      paragraph.size.width,
-      greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
-    );
+  for (final (amount, unit, value) in [
+    (FakeRecipe.buildFraction(4), null, '4'),
+    (FakeRecipe.buildFraction(120), null, '120'),
+    (FakeRecipe.buildFraction(8, 3), null, '2.667'),
+    (FakeRecipe.buildFraction(3), 'flatbreads', '3'),
+  ]) {
+    testWidgets('the stepper shows $value whole and says '
+        '${unit ?? 'servings'} on every width and text size', (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      phone.home.recipes['flat'] = [
+        buildDough()
+          ..detail['yield'] = {
+            'amount': amount,
+            'amountTo': null,
+            'unit': unit,
+          },
+      ];
+      final name = unit ?? 'servings';
+      await openOnScreen(tester, const Size(430, 900), 'Pizza dough');
+      final stepper = find.byType(AppStepper);
+      expect(
+        tester.getSemantics(find.byType(EditableText)).label,
+        '${name[0].toUpperCase()}${name.substring(1)}',
+      );
 
-    tester.view.physicalSize = const Size(320, 800);
-    await tester.pumpAndSettle();
-    expect(unit, findsNothing);
-  });
+      for (final units in ['US', 'Metric', 'Grams', 'Ounces']) {
+        tester.platformDispatcher.textScaleFactorTestValue = 1;
+        tester.view.physicalSize = const Size(430, 900);
+        await tester.pumpAndSettle();
+        await chooseRecipeUnits(tester, units);
+        for (final width in [320.0, 360.0, 392.0, 430.0]) {
+          for (final textScale in [1.0, 1.2, 1.3, 2.0]) {
+            final at = '$units, $width wide, text at $textScale';
+            tester.view.physicalSize = Size(width, 900);
+            tester.platformDispatcher.textScaleFactorTestValue = textScale;
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: at);
+
+            final number = tester.renderObject<RenderEditable>(
+              find.byElementPredicate(
+                (element) => element.renderObject is RenderEditable,
+              ),
+            );
+            expect(
+              number.size.width,
+              greaterThanOrEqualTo(
+                number.getMaxIntrinsicWidth(double.infinity) - 3,
+              ),
+              reason: at,
+            );
+
+            final said = find.descendant(
+              of: stepper,
+              matching: find.text(name),
+            );
+            expect(said, findsOneWidget, reason: at);
+            final words = tester.renderObject<RenderParagraph>(
+              find.descendant(of: said, matching: find.byType(RichText)),
+            );
+            expect(words.didExceedMaxLines, isFalse, reason: at);
+
+            final fewer = tester.getRect(
+              find.bySemanticsLabel(RegExp('^Fewer ')),
+            );
+            final button = tester.getRect(
+              find.bySemanticsLabel('Units, $units'),
+            );
+            // Beside the box they are level with it, and else under it.
+            if (button.top < fewer.bottom) {
+              final more = tester.getRect(
+                find.bySemanticsLabel(RegExp('^More $name')),
+              );
+              expect(button.center.dy, fewer.center.dy, reason: at);
+              expect(button.left - more.right, closeTo(9, 0.5), reason: at);
+            }
+          }
+        }
+      }
+      semantics.dispose();
+    });
+  }
 
   testWidgets('the back button is dark with a light arrow in the dark', (
     tester,
@@ -95,8 +161,20 @@ void main() {
     await openRecipePage(tester, phone, 'Bean stew');
 
     final arrow = tester.widget<Icon>(find.byIcon(AppIcon.back.data));
+    final ground = tester.widget<DecoratedBox>(
+      find
+          .ancestor(
+            of: find.byIcon(AppIcon.back.data),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
 
     expect(arrow.color!.computeLuminance(), greaterThan(0.5));
+    expect(
+      (ground.decoration as ShapeDecoration).color!.computeLuminance(),
+      lessThan(0.2),
+    );
   });
 
   testWidgets('a source is one line with its address as the link, without '

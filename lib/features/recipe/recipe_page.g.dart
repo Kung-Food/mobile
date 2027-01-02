@@ -318,7 +318,7 @@ final class KeptChoiceProvider
   }
 }
 
-String _$keptChoiceHash() => r'90f777c48406ba818c7506d4462129bdfa5e3e3a';
+String _$keptChoiceHash() => r'5759df3ff3428a3ebd5812b9c30ce850cb5ba5a6';
 
 /// The scale and units kept for a recipe.
 

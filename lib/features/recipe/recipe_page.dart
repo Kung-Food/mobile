@@ -56,8 +56,11 @@ class KeptChoice extends _$KeptChoice {
     yield* repository.watchChoice(recipeId);
   }
 
-  /// Keeps a scale or units a person chose.
-  Future<void> keepChoice({Rational? scale, AmountView? view}) async {
+  /// Keeps the scale and units of a page a person chose on.
+  Future<void> keepChoice({
+    required Rational scale,
+    required AmountView view,
+  }) async {
     final opening = ref.read(recipeRepositoryProvider(kitchen).future);
     await (await opening).keepChoice(recipeId, scale: scale, view: view);
   }

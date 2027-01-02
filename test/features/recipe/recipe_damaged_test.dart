@@ -60,9 +60,15 @@ void main() {
       findsOneWidget,
     );
 
+    phone.home.requests.clear();
+
     await tapSettled(tester, find.text('Try again'));
 
     expect(find.text('2 cups'), findsOneWidget);
+    expect([
+      for (final request in phone.home.requests)
+        if (request.path.contains('/photo/')) request.path,
+    ], contains('/api/households/flat/recipes/stew/photo/1280.webp'));
     await checkScaleIsKept(tester);
     semantics.dispose();
   });

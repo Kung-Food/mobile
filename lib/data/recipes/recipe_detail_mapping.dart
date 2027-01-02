@@ -124,9 +124,11 @@ RecipeLine _mapLine(IngredientLineDetail line) {
   );
 }
 
-/// A number on its own, and not that of "00 flour".
+/// A number with no letter, digit or point before it, which "00 flour" and
+/// "B12" have none of.
 final _numberInText = RegExp(
-  r'(?:^|[\s(~])(?:[1-9]|0?\.\d|[\u00BC-\u00BE\u2150-\u215E])',
+  r'(?<![\p{L}\p{N}.])(?:[1-9]|0?\.\d|[\u00BC-\u00BE\u2150-\u215E])',
+  unicode: true,
 );
 
 /// Gives the amount, or null for none and for one this app cannot read.

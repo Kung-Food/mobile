@@ -152,6 +152,22 @@ void main() {
     }
   });
 
+  test('a line with no amount is marked as not read when a number stands on '
+      'its own in it', () async {
+    const marked = ['•2 cups', '+2 tbsp', '(3) eggs', 'Flour:2 cups', '0,5 l'];
+    const plain = ['00 flour', 'B12'];
+
+    final lines = await keepLines([
+      for (final text in [...marked, ...plain])
+        _buildLine(text, {'text': text}),
+    ]);
+
+    expect([
+      for (final line in lines)
+        if (line.isAsWritten) line.text,
+    ], marked);
+  });
+
   test('a step is cut where it names a line of the recipe', () async {
     final recipe = await keep({
       'ingredientGroups': [
