@@ -275,12 +275,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           ),
         ),
         if (shown.rows.isEmpty)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppButton(
-              label: 'Clear',
-              variant: AppButtonVariant.secondary,
-              onTap: () async => _clearAll(),
+          space(
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                label: 'Clear',
+                variant: AppButtonVariant.secondary,
+                onTap: () async => _clearAll(),
+              ),
             ),
           ),
       ],
