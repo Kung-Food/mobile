@@ -82,7 +82,8 @@ class RecipeScreen extends ConsumerStatefulWidget {
 }
 
 class _RecipeScreenState extends ConsumerState<RecipeScreen> {
-  /// The scale and units chosen on this page, which stand before what is kept.
+  /// The page's own scale and units: those kept when it first read them, or
+  /// the scale it was opened with, and then only what is chosen here.
   late Rational? _scale = widget.startScale;
   AmountView? _view;
 
@@ -146,13 +147,20 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
       RecipeNotKept() || null => widget.title,
     };
     final isUnread = read.hasError || choice.hasError;
+    _scale ??= chosen?.scale;
+    _view ??= chosen?.view;
     // Both, so that the page never shows another scale for a moment.
-    final shown = recipe != null && chosen != null
-        ? (recipe, _choose(chosen))
-        : null;
+    final shown = switch ((recipe, _scale, _view)) {
+      (final recipe?, final scale?, final view?) => (
+        recipe,
+        ScaleChoice(scale, view),
+      ),
+      _ => null,
+    };
     final tabs = shown == null ? const <_Part>[] : _listParts(shown.$1);
     final part = tabs.contains(_part) ? _part : _Part.ingredients;
     return HoldScreenOn(
+      isWanted: recipe != null && !isUnread,
       child: AppPhotoPage(
         title: title,
         photo: _buildPhoto(title, recipe),
@@ -175,9 +183,9 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
               today: ref.watch(clockProvider).now(),
               tones: ref.watch(personColoursProvider(_kitchen)),
             )
-          else if (kept is RecipeNotKept)
+          else if (kept case RecipeNotKept(:final isCopyWhole))
             ..._buildMissing(
-              _wasKept
+              _wasKept && isCopyWhole
                   ? 'This recipe was deleted.'
                   : 'This recipe is not on the phone.',
             )
@@ -205,10 +213,6 @@ class _RecipeScreenState extends ConsumerState<RecipeScreen> {
       ),
     );
   }
-
-  /// Gives the scale and units the page shows.
-  ScaleChoice _choose(ScaleChoice kept) =>
-      ScaleChoice(_scale ?? kept.scale, _view ?? kept.view);
 
   List<_Part> _listParts(Recipe recipe) => [
     _Part.ingredients,

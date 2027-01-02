@@ -17,7 +17,8 @@ void openLineSheet(
   final shown = describeShownAmount(line, factor, view);
   openAppSheet(
     context,
-    title: line.food ?? line.text,
+    // A line with no food of its own is said whole, under the amount.
+    title: line.food ?? 'Ingredient',
     builder: (context) {
       final text = AppText.read(context);
       return Column(
@@ -31,7 +32,10 @@ void openLineSheet(
                   : null,
               style: text.section,
             ),
-          Text(describeLineLabel(line), style: text.body),
+          if (line.food == null)
+            Text(line.text, style: text.body)
+          else if (line.note case final note? when note.isNotEmpty)
+            Text(note, style: text.body),
           if (shown.isTasteAndAdjust)
             Text('taste and adjust', style: text.muted),
           if (shown.isNotScaled) Text('not scaled', style: text.muted),

@@ -49,6 +49,8 @@ class _FromWhatYouHaveState extends State<_FromWhatYouHave> {
 
   @override
   void dispose() {
+    // The buttons that listen go with the sheet.
+    widget.result.dispose();
     _amount.dispose();
     _each.dispose();
     super.dispose();

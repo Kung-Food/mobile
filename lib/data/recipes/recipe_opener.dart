@@ -40,11 +40,19 @@ class RecipeOpener {
     copyLargePhoto(kitchen, recipeId),
   ]);
 
-  /// Keeps the large photo of a recipe unless it is kept, or joins the fetch of
-  /// it that runs.
+  /// Keeps the large photo of a recipe unless it is kept. One asked for while
+  /// its fetch runs joins it, and asks once more when what came is not the
+  /// recipe's photo by then.
   Future<void> copyLargePhoto(Kitchen kitchen, String recipeId) {
     final key = (kitchen, recipeId);
-    return _copying[key] ??= _copyPhoto(
+    final running = _copying[key];
+    if (running == null) return _startCopy(key);
+    return running.then((_) => _copying[key] ?? _startCopy(key));
+  }
+
+  Future<void> _startCopy((Kitchen, String) key) {
+    final (kitchen, recipeId) = key;
+    return _copying[key] = _copyPhoto(
       kitchen,
       recipeId,
     ).whenComplete(() => unawaited(_copying.remove(key)));

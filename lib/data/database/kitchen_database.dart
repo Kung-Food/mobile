@@ -42,7 +42,14 @@ class KitchenDatabase extends _$KitchenDatabase {
     onUpgrade: (migrator, from, _) => transaction(() async {
       await migrator.createTable(recipeChoices);
       await migrator.createTable(largePhotos);
-      await migrator.addColumn(listChoices, listChoices.amountView);
+      // The version is written after the transaction, so this may run twice.
+      final added = await customSelect(
+        "SELECT 1 FROM pragma_table_info('list_choices') "
+        "WHERE name = 'amount_view'",
+      ).get();
+      if (added.isEmpty) {
+        await migrator.addColumn(listChoices, listChoices.amountView);
+      }
     }),
     beforeOpen: (_) async {
       await customStatement('PRAGMA journal_mode = WAL');
@@ -91,10 +98,15 @@ class KitchenDatabase extends _$KitchenDatabase {
         )..where((row) => row.household.isNotIn(households))).go();
       });
 
+  /// Waits for the work under way and for the file to be closed, and for no
+  /// listener.
   @override
   Future<void> close() async {
     _isClosing = true;
     await Future.wait(_working.toList());
-    await super.close();
+    // Drift's close ends only once every listener of a stream was told, which a
+    // paused one, such as that of a covered page, never is.
+    unawaited(streamQueries.close());
+    await executor.close();
   }
 }

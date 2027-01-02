@@ -15,6 +15,7 @@ import 'package:kung_food/ui/app_icon_button.dart';
 import 'package:kung_food/ui/app_link.dart';
 import 'package:kung_food/ui/app_stepper.dart';
 import 'package:kung_food/ui/app_text.dart';
+import 'package:kung_food/ui/app_toasts.dart';
 
 /// The servings or the "Scale" button, the units and the other ways to scale,
 /// with what the scale is when it is not 1.
@@ -40,47 +41,65 @@ class ScaleControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = AppText.read(context);
     final base = recipeYield?.amount;
+    // One row, the stepper taking what the others leave, unless the text is
+    // very large.
+    final isOneRow =
+        base != null && MediaQuery.textScalerOf(context).scale(10) <= 13;
+    final others = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        Flexible(
+          child: AppButton(
+            label: describeView(view),
+            readAs: 'Units, ${describeView(view)}',
+            variant: AppButtonVariant.secondary,
+            trailingIcon: AppIcon.expand,
+            onTap: () async => onOpenUnits(),
+          ),
+        ),
+        if (base != null)
+          AppIconButton(
+            icon: AppIcon.more,
+            label: 'More ways to scale',
+            onTap: () async => onOpenScales(),
+          ),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (base == null)
-              AppButton(
-                label: 'Scale',
-                variant: AppButtonVariant.secondary,
-                trailingIcon: AppIcon.expand,
-                onTap: () async => onOpenScales(),
-              )
-            else
-              _buildStepper(recipeYield!, base),
-            // Together, so that "…" does not wrap alone.
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                Flexible(
-                  child: AppButton(
-                    label: describeView(view),
-                    readAs: 'Units, ${describeView(view)}',
-                    variant: AppButtonVariant.secondary,
-                    trailingIcon: AppIcon.expand,
-                    onTap: () async => onOpenUnits(),
-                  ),
+        if (isOneRow)
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _buildStepper(context, recipeYield!, base),
                 ),
-                if (base != null)
-                  AppIconButton(
-                    icon: AppIcon.more,
-                    label: 'More ways to scale',
-                    onTap: () async => onOpenScales(),
-                  ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              others,
+            ],
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (base == null)
+                AppButton(
+                  label: 'Scale',
+                  variant: AppButtonVariant.secondary,
+                  trailingIcon: AppIcon.expand,
+                  onTap: () async => onOpenScales(),
+                )
+              else
+                _buildStepper(context, recipeYield!, base),
+              others,
+            ],
+          ),
         if (factor != Rational.one)
           Wrap(
             spacing: 8,
@@ -98,18 +117,26 @@ class ScaleControls extends StatelessWidget {
     );
   }
 
-  Widget _buildStepper(RecipeYield recipeYield, Rational base) {
+  Widget _buildStepper(
+    BuildContext context,
+    RecipeYield recipeYield,
+    Rational base,
+  ) {
     final servings = base * factor;
     Future<void> scaleTo(Rational wanted) =>
         onScale(ServingsScale.calculateFactor(base, wanted));
     // A later key must not wait for the write of an earlier one.
     void scaleToTyped(String typed) {
       final wanted = readServings(typed);
-      if (wanted != null) {
-        unawaited(
-          reportFailure(scaleTo(wanted), doing: 'while keeping a scale'),
-        );
-      }
+      if (wanted == null) return;
+      final toasts = AppToasts.of(context);
+      unawaited(
+        reportFailure(
+          scaleTo(wanted),
+          doing: 'while keeping a scale',
+          onFailed: () => toasts.fail(AppToasts.didNotWork),
+        ),
+      );
     }
 
     Future<void> Function()? takeStep(Rational? to) =>

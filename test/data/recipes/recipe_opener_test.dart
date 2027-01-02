@@ -170,6 +170,20 @@ void main() {
     expect(await readLargePhoto('soup', 'v2'), isNull);
   });
 
+  test('a pull that joins the fetch of a photo that changed meanwhile asks '
+      'for the new one', () async {
+    late Future<void> opening;
+    final hold = await recipes.holdAt(_photo, () => opening = open());
+    soup.photoVersion = 'v2';
+    await recipes.sync(flat);
+    final pulled = readOpener().copyLargePhoto(flat, 'soup');
+    hold.complete();
+    await opening;
+    await pulled;
+
+    expect(await readLargePhoto('soup', 'v2'), 'v2 1280.webp');
+  });
+
   test('a household suspended while the photo comes keeps none', () async {
     late Future<void> opening;
     final hold = await recipes.holdAt(_photo, () => opening = open());

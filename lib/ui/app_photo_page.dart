@@ -6,7 +6,6 @@ import 'package:kung_food/ui/app_look.dart';
 import 'package:kung_food/ui/app_refresh.dart';
 import 'package:kung_food/ui/app_tabs.dart';
 import 'package:kung_food/ui/app_text.dart';
-import 'package:kung_food/ui/generated/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A page under a photo that goes from edge to edge and up as the page
@@ -75,6 +74,8 @@ class _AppPhotoPageState extends State<AppPhotoPage> {
       child: Scaffold(
         backgroundColor: colors.ground,
         body: LayoutBuilder(
+          // With little height, as with a keyboard over a phone on its side,
+          // pinned tabs would leave nothing to read.
           builder: (context, constraints) => AppRefresh(
             onRefresh: widget.onRefresh,
             edgeOffset: status,
@@ -102,21 +103,16 @@ class _AppPhotoPageState extends State<AppPhotoPage> {
                   ),
                 ),
                 if (widget.tabs.isNotEmpty)
-                  PinnedHeaderSliver(
-                    key: _tabsKey,
-                    child: AppTabs(
-                      labels: widget.tabs,
-                      current: widget.currentTab,
-                      onSelect: (tab) => _selectTab(tab, bar),
-                    ),
-                  ),
+                  _buildTabs(bar, isPinned: constraints.maxHeight - bar >= 320),
                 SliverSafeArea(
                   top: false,
                   sliver: SliverToBoxAdapter(
                     // A short tab leaves the tabs where they are.
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: widget.tabs.isEmpty
+                        minHeight:
+                            widget.tabs.isEmpty ||
+                                constraints.maxHeight - bar < 320
                             ? 0
                             : constraints.maxHeight - bar - 48,
                       ),
@@ -130,6 +126,18 @@ class _AppPhotoPageState extends State<AppPhotoPage> {
         ),
       ),
     );
+  }
+
+  /// Builds the tabs, which stay under the bar when they are [isPinned].
+  Widget _buildTabs(double bar, {required bool isPinned}) {
+    final tabs = AppTabs(
+      labels: widget.tabs,
+      current: widget.currentTab,
+      onSelect: (tab) => _selectTab(tab, bar),
+    );
+    return isPinned
+        ? PinnedHeaderSliver(key: _tabsKey, child: tabs)
+        : SliverToBoxAdapter(key: _tabsKey, child: tabs);
   }
 
   Widget _centreContent(List<Widget> children, {double bottom = 0}) => Align(
@@ -267,7 +275,7 @@ class _PhotoHeader extends SliverPersistentHeaderDelegate {
           child: Center(
             child: DecoratedBox(
               decoration: ShapeDecoration(
-                color: AppColors.light.surface,
+                color: AppLook.readColors(context).surface,
                 shape: const CircleBorder(),
                 shadows: const [
                   BoxShadow(color: Color(0x33000000), blurRadius: 6),
@@ -278,7 +286,7 @@ class _PhotoHeader extends SliverPersistentHeaderDelegate {
                 child: Icon(
                   AppIcon.back.data,
                   size: 24,
-                  color: AppColors.light.ink,
+                  color: AppLook.readColors(context).ink,
                 ),
               ),
             ),

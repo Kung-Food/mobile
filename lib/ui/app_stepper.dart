@@ -41,6 +41,10 @@ class AppStepper extends StatefulWidget {
 }
 
 class _AppStepperState extends State<AppStepper> {
+  /// What the two steps, the number, the edge and the gap take.
+  static const _otherWidth = 48.0 + 48 + 48 + 2 + 4;
+  static const _leastUnitWidth = 40.0;
+
   late final TextEditingController _typed = TextEditingController(
     text: widget.value,
   );
@@ -100,7 +104,12 @@ class _AppStepperState extends State<AppStepper> {
     final name = widget.label.toLowerCase();
     // Very large text leaves no room beside the number.
     final isLarge = MediaQuery.textScalerOf(context).scale(10) >= 15;
-    final unit = Text(widget.unit, style: text.strongBody);
+    final unit = Text(
+      widget.unit,
+      style: text.strongBody,
+      maxLines: isLarge ? null : 1,
+      overflow: isLarge ? null : TextOverflow.ellipsis,
+    );
     final field = IntrinsicWidth(
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 48),
@@ -143,27 +152,42 @@ class _AppStepperState extends State<AppStepper> {
       label: label,
       onTap: step == null ? null : () => _takeStep(step),
     );
-    final row = TextFieldTapRegion(
+    Widget buildRow({required bool hasUnit}) => TextFieldTapRegion(
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.surface,
           border: Border.all(color: colors.edge),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            buildStep(AppIcon.remove, 'Fewer $name', widget.onFewer),
-            Flexible(child: field),
-            if (!isLarge) ...[
-              Flexible(child: ExcludeSemantics(child: unit)),
-              const SizedBox(width: 4),
+        child: Padding(
+          padding: const EdgeInsets.all(1),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              buildStep(AppIcon.remove, 'Fewer $name', widget.onFewer),
+              // As wide as its number, and no wider than two steps.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 96),
+                child: field,
+              ),
+              if (hasUnit) ...[
+                Flexible(child: ExcludeSemantics(child: unit)),
+                const SizedBox(width: 4),
+              ],
+              buildStep(AppIcon.add, 'More $name', widget.onMore),
             ],
-            buildStep(AppIcon.add, 'More $name', widget.onMore),
-          ],
+          ),
         ),
       ),
     );
+    // The unit is left out where too little of it could be seen.
+    final row = isLarge
+        ? buildRow(hasUnit: false)
+        : LayoutBuilder(
+            builder: (context, constraints) => buildRow(
+              hasUnit: constraints.maxWidth - _otherWidth >= _leastUnitWidth,
+            ),
+          );
     if (!isLarge) return row;
     return Column(
       mainAxisSize: MainAxisSize.min,

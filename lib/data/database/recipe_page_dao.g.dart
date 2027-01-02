@@ -9,6 +9,7 @@ mixin _$RecipePageDaoMixin on DatabaseAccessor<KitchenDatabase> {
   $ListChoicesTable get listChoices => attachedDatabase.listChoices;
   $RecipeChoicesTable get recipeChoices => attachedDatabase.recipeChoices;
   $LargePhotosTable get largePhotos => attachedDatabase.largePhotos;
+  $RecipeSyncsTable get recipeSyncs => attachedDatabase.recipeSyncs;
   RecipePageDaoManager get managers => RecipePageDaoManager(this);
 }
 
@@ -28,4 +29,6 @@ class RecipePageDaoManager {
       $$RecipeChoicesTableTableManager(_db.attachedDatabase, _db.recipeChoices);
   $$LargePhotosTableTableManager get largePhotos =>
       $$LargePhotosTableTableManager(_db.attachedDatabase, _db.largePhotos);
+  $$RecipeSyncsTableTableManager get recipeSyncs =>
+      $$RecipeSyncsTableTableManager(_db.attachedDatabase, _db.recipeSyncs);
 }

@@ -23,8 +23,16 @@ class RecipeFoot extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = AppText.read(context);
     Widget buildWords(String words) => Text(words, style: text.muted);
-    Widget buildLink(String label, Uri url) =>
-        AppLink(label: label, onTap: () => onOpenLink(url));
+    // One line, which wraps when it must, with the address as its link.
+    Widget buildSource(String words, [String? label, Uri? url]) => Wrap(
+      spacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        buildWords(words),
+        if (label != null && url != null)
+          AppLink(label: label, onTap: () => onOpenLink(url)),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -32,16 +40,21 @@ class RecipeFoot extends StatelessWidget {
         ...switch (recipe.source) {
           null => const <Widget>[],
           PageSource(:final url) => [
-            buildWords('Imported from'),
-            buildLink(url.host, url),
+            buildSource('Imported from', describeSite(url), url),
           ],
           AssistantSource(:final tokenName, :final url) => [
-            buildWords(describeAssistant(tokenName, hasUrl: url != null)),
-            if (url != null) buildLink(url.host, url),
+            buildSource(
+              describeAssistant(tokenName, hasUrl: url != null),
+              url == null ? null : describeSite(url),
+              url,
+            ),
           ],
           DriveSource(:final fileName, :final url) => [
-            buildWords('Imported from Google Drive: $fileName'),
-            buildLink('Open in Drive', url),
+            buildSource(
+              'Imported from Google Drive: $fileName',
+              'Open in Drive',
+              url,
+            ),
           ],
         },
         if (recipe.copiedFrom case final household?)

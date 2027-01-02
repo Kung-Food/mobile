@@ -5,7 +5,10 @@ import 'package:kung_food/features/recipe/screen_holds.dart';
 /// Holds the screen on while [child] is on it: not under another page, in a
 /// tab that is not shown, or with the app in the background.
 class HoldScreenOn extends ConsumerStatefulWidget {
-  const HoldScreenOn({required this.child, super.key});
+  const HoldScreenOn({required this.isWanted, required this.child, super.key});
+
+  /// Whether there is something on the page to hold the screen on for.
+  final bool isWanted;
 
   final Widget child;
 
@@ -40,6 +43,12 @@ class _HoldScreenOnState extends ConsumerState<HoldScreenOn> {
   }
 
   @override
+  void didUpdateWidget(HoldScreenOn oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _followPage();
+  }
+
+  @override
   void dispose() {
     _lifecycle.dispose();
     _holds.releaseFor(this);
@@ -53,7 +62,7 @@ class _HoldScreenOnState extends ConsumerState<HoldScreenOn> {
       AppLifecycleState.paused ||
       AppLifecycleState.detached => false,
     };
-    if (_isSeen && isInFront) {
+    if (widget.isWanted && _isSeen && isInFront) {
       _holds.holdFor(this);
     } else {
       _holds.releaseFor(this);

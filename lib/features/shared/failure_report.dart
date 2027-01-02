@@ -1,8 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 /// Waits for work that no screen waits for, and reports its failure, which is
-/// shown nowhere.
-Future<void> reportFailure(Future<void> work, {required String doing}) async {
+/// shown nowhere unless [onFailed] does.
+Future<void> reportFailure(
+  Future<void> work, {
+  required String doing,
+  VoidCallback? onFailed,
+}) async {
   try {
     await work;
   } on Object catch (error, stack) {
@@ -14,5 +18,6 @@ Future<void> reportFailure(Future<void> work, {required String doing}) async {
         context: ErrorDescription(doing),
       ),
     );
+    onFailed?.call();
   }
 }

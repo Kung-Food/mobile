@@ -22,6 +22,43 @@ PRAGMA user_version = 1;
 ''';
 
 void main() {
+  test('an upgrade cut off before its version number is done the next '
+      'time', () async {
+    final folder = await Directory.systemTemp.createTemp('upgrade');
+    addTearDown(() => folder.delete(recursive: true));
+    final file = File('${folder.path}/kitchen.sqlite');
+    sqlite3.open(file.path)
+      ..execute(_versionOne)
+      ..execute('ALTER TABLE "list_choices" ADD COLUMN "amount_view" TEXT NULL')
+      ..close();
+    final database = KitchenDatabase(NativeDatabase(file));
+    addTearDown(database.close);
+
+    final rows = await database
+        .customSelect('SELECT * FROM list_choices')
+        .get();
+
+    expect(rows.single.data['recipe_order'], 'quickest');
+  });
+
+  test('close ends while a watcher is paused', () async {
+    final database = KitchenDatabase(NativeDatabase.memory());
+    final watcher = database
+        .customSelect('SELECT 1', readsFrom: {database.recipeCopies})
+        .watch()
+        .listen((_) {});
+    addTearDown(watcher.cancel);
+    await pumpEventQueue();
+    watcher.pause();
+
+    await database.close().timeout(const Duration(seconds: 5));
+
+    await expectLater(
+      database.customSelect('SELECT 1').get(),
+      throwsA(anything),
+    );
+  });
+
   test('a database of version 1 is upgraded with its rows intact', () async {
     final folder = await Directory.systemTemp.createTemp('upgrade');
     addTearDown(() => folder.delete(recursive: true));

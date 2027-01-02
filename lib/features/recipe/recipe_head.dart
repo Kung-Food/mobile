@@ -87,6 +87,7 @@ class RecipeHead extends StatelessWidget {
               ),
             ),
             Text(note.text, style: text.body),
+            const SizedBox(height: 8),
           ],
       ],
     );

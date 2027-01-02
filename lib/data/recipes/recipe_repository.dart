@@ -89,8 +89,11 @@ class RecipeRepository {
     (String, KeptRecipe)? decoded;
     return _database.recipePageDao
         .watchCopy(_household, recipeId)
-        .map((copy) {
-          if (copy == null) return const RecipeNotKept();
+        .map((found) {
+          final copy = found.copy;
+          if (copy == null) {
+            return RecipeNotKept(isCopyWhole: found.isSynced);
+          }
           if (decoded case (final stamp, final kept) when stamp == copy.stamp) {
             return kept;
           }
@@ -98,7 +101,13 @@ class RecipeRepository {
           decoded = (copy.stamp, kept);
           return kept;
         })
-        .distinct(identical);
+        .distinct(
+          (a, b) =>
+              identical(a, b) ||
+              a is RecipeNotKept &&
+                  b is RecipeNotKept &&
+                  a.isCopyWhole == b.isCopyWhole,
+        );
   }
 
   /// Gives the names of the cookbooks a recipe is in, in the server's order.

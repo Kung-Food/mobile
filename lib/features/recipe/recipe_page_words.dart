@@ -6,7 +6,6 @@ import 'package:kung_food/domain/nutrition.dart';
 import 'package:kung_food/domain/recipe.dart';
 import 'package:kung_food/domain/recipe_line.dart';
 import 'package:kung_food/domain/recipe_yield.dart';
-import 'package:kung_food/domain/servings.dart';
 import 'package:kung_food/domain/time_fact.dart';
 import 'package:kung_food/domain/shown_amount.dart';
 import 'package:kung_food/domain/amount_view.dart';
@@ -227,13 +226,8 @@ String describeRecipeFacts(
     null => null,
     final it => buildYieldFact(it, factor),
   };
-  final servings = recipe.recipeYield?.amount;
   return [
-    if (yieldFact != null)
-      '${yieldFact.label} ${yieldFact.text}'
-    else if (servings != null)
-      '${describeServingsLabel(recipe.recipeYield!)} '
-          '${formatServingsInput(servings * factor)}',
+    if (yieldFact != null) '${yieldFact.label} ${yieldFact.text}',
     for (final fact in listTimeFacts(
       prep: recipe.prepMinutes,
       cook: recipe.cookMinutes,
@@ -245,11 +239,16 @@ String describeRecipeFacts(
   ].join(' · ');
 }
 
-/// Says what line of another recipe a line is, and at what scale, null when
-/// the line gives none.
-String describeLinkedRecipe(String title, Rational? factor) => factor == null
-    ? 'Recipe: $title · Not scaled'
-    : 'Recipe: $title, at ${formatFactor(factor)}';
+/// Says what line of another recipe a line is, and at what scale. One with
+/// [isUnmatched] has an amount that gives no scale.
+String describeLinkedRecipe(
+  String title,
+  Rational? factor, {
+  required bool isUnmatched,
+}) {
+  if (factor != null) return 'Recipe: $title, at ${formatFactor(factor)}';
+  return isUnmatched ? 'Recipe: $title · Not scaled' : 'Recipe: $title';
+}
 
 /// Names the units amounts are shown in.
 String describeView(AmountView view) => switch (view) {
@@ -277,3 +276,7 @@ String describeAssistant(String tokenName, {required bool hasUrl}) {
   final token = tokenName.isEmpty ? '' : ' (token: $tokenName)';
   return 'Saved by an assistant$token${hasUrl ? ' from' : ''}';
 }
+
+/// Names the site of an address, without "www.".
+String describeSite(Uri address) =>
+    address.host.replaceFirst(RegExp(r'^www\.'), '');

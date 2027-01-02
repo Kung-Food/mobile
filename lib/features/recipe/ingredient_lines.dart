@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:kung_food/domain/amount_view.dart';
-import 'package:kung_food/domain/anchor_scaling.dart';
 import 'package:kung_food/domain/ingredient_group.dart';
 import 'package:kung_food/domain/recipe_line.dart';
+import 'package:kung_food/domain/scale_choice.dart';
 import 'package:kung_food/domain/shown_amount.dart';
 import 'package:kung_food/features/recipe/recipe_page_words.dart';
 import 'package:kung_food/features/shared/recipe_link.dart';
@@ -89,7 +89,11 @@ class IngredientLines extends StatelessWidget {
         if (shown.isNotScaled) Text('not scaled', style: text.muted),
         if (linked != null)
           Text(
-            describeLinkedRecipe(linked.title, times),
+            describeLinkedRecipe(
+              linked.title,
+              times,
+              isUnmatched: line.quantity != null && times == null,
+            ),
             style: text.muted.copyWith(
               decoration: TextDecoration.underline,
               decorationColor: colors.muted,
@@ -127,21 +131,14 @@ class IngredientLines extends StatelessWidget {
     if (linked == null) return MergeSemantics(child: row);
     return AppTappable(
       onTap: () => onOpenRecipe(
-        RecipeLink(
-          linked.id,
-          title: linked.title,
-          startScale: times ?? Rational.one,
-        ),
+        RecipeLink(linked.id, title: linked.title, startScale: times),
       ),
       child: row,
     );
   }
 
   /// Gives how much of the linked recipe a line asks for at this scale, null
-  /// when it gives no factor or one no recipe can be scaled by.
-  Rational? _scaleLinked(Rational? lineFactor) {
-    if (lineFactor == null) return null;
-    final times = lineFactor * factor;
-    return isWithinScaleLimits(times) ? times : null;
-  }
+  /// when it gives no factor or one the app cannot keep.
+  Rational? _scaleLinked(Rational? lineFactor) =>
+      lineFactor == null ? null : readScale('${lineFactor * factor}');
 }

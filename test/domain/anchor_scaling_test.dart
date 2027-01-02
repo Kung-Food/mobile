@@ -128,6 +128,19 @@ void main() {
   });
 
   group('the scale from an amount on hand', () {
+    test('offers ½× for 260 g of 500 g, and nothing for 300 g', () {
+      final weighed = line('flour', exact(500, Unit.gram));
+
+      expect(
+        computeAnchorScaling(weighed, '260', Unit.gram),
+        ScalingReady(ratio(13, 25), ratio(1, 2)),
+      );
+      expect(
+        computeAnchorScaling(weighed, '300', Unit.gram),
+        ScalingReady(ratio(3, 5)),
+      );
+    });
+
     test('is exact, with a simple multiplier when one is close', () {
       expect(
         computeAnchorScaling(chicken, '2.3', null),

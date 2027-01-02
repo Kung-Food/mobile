@@ -5,6 +5,7 @@ import 'package:kung_food/data/database/large_photos.dart';
 import 'package:kung_food/data/database/list_choices.dart';
 import 'package:kung_food/data/database/recipe_choices.dart';
 import 'package:kung_food/data/database/recipe_copies.dart';
+import 'package:kung_food/data/database/recipe_syncs.dart';
 
 part 'recipe_page_dao.g.dart';
 
@@ -17,6 +18,7 @@ part 'recipe_page_dao.g.dart';
     ListChoices,
     RecipeChoices,
     LargePhotos,
+    RecipeSyncs,
   ],
 )
 class RecipePageDao extends DatabaseAccessor<KitchenDatabase>
@@ -26,12 +28,33 @@ class RecipePageDao extends DatabaseAccessor<KitchenDatabase>
   /// How many large photos of a household are kept.
   static const largePhotosKept = 100;
 
-  /// Gives the kept copy of a recipe, null for none.
-  Stream<RecipeCopyRow?> watchCopy(String household, String id) =>
-      (select(recipeCopies)..where(
-            (row) => row.household.equals(household) & row.id.equals(id),
-          ))
-          .watchSingleOrNull();
+  /// Gives the kept copy of a recipe, null for none, and whether the copy of
+  /// its household is a whole one.
+  Stream<({RecipeCopyRow? copy, bool isSynced})> watchCopy(
+    String household,
+    String id,
+  ) =>
+      customSelect(
+        'SELECT s.synced_at IS NOT NULL AS synced, c.id, c.stamp, c.listing, '
+        'c.recipe FROM (SELECT 1) '
+        'LEFT JOIN recipe_syncs s ON s.household = ?1 '
+        'LEFT JOIN recipe_copies c ON c.household = ?1 AND c.id = ?2',
+        variables: [Variable.withString(household), Variable.withString(id)],
+        readsFrom: {recipeCopies, recipeSyncs},
+      ).watchSingle().map(
+        (row) => (
+          copy: row.readNullable<String>('id') == null
+              ? null
+              : RecipeCopyRow(
+                  household: household,
+                  id: id,
+                  stamp: row.read<String>('stamp'),
+                  listing: row.read<String>('listing'),
+                  recipe: row.read<String>('recipe'),
+                ),
+          isSynced: row.read<bool>('synced'),
+        ),
+      );
 
   /// Gives the list item of the recipe with that of each of the household's
   /// cookbooks, in the server's order.
@@ -138,7 +161,7 @@ class RecipePageDao extends DatabaseAccessor<KitchenDatabase>
       Variable.withString(recipe),
       Variable.withString(version),
     ],
-    readsFrom: {largePhotos, recipeCopies},
+    readsFrom: {largePhotos},
   ).watchSingleOrNull().map((row) => row?.read<Uint8List>('bytes'));
 
   /// Marks a recipe's large photo of [version] as opened now. Says whether it

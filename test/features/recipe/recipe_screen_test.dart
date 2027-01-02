@@ -66,10 +66,7 @@ void main() {
     await openStew(tester);
 
     expect(
-      find.text(
-        'Servings 4 · Prep 15 min · Cook 30 min · Total 1 hr · '
-        'cooked 5 days ago',
-      ),
+      find.text('Prep 15 min · Cook 30 min · Total 1 hr · cooked 5 days ago'),
       findsOneWidget,
     );
     expect(find.text('Cooked 4 times'), findsOneWidget);

@@ -46,6 +46,8 @@ class _ToYourPanState extends State<_ToYourPan> {
 
   @override
   void dispose() {
+    // The buttons that listen go with the sheet.
+    widget.result.dispose();
     _recipes.dispose();
     _yours.dispose();
     super.dispose();
