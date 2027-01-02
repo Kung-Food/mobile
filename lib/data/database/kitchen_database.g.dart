@@ -1793,8 +1793,19 @@ class $ListChoicesTable extends ListChoices
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _amountViewMeta = const VerificationMeta(
+    'amountView',
+  );
   @override
-  List<GeneratedColumn> get $columns => [household, recipeOrder];
+  late final GeneratedColumn<String> amountView = GeneratedColumn<String>(
+    'amount_view',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [household, recipeOrder, amountView];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1824,6 +1835,12 @@ class $ListChoicesTable extends ListChoices
         ),
       );
     }
+    if (data.containsKey('amount_view')) {
+      context.handle(
+        _amountViewMeta,
+        amountView.isAcceptableOrUnknown(data['amount_view']!, _amountViewMeta),
+      );
+    }
     return context;
   }
 
@@ -1841,6 +1858,10 @@ class $ListChoicesTable extends ListChoices
         DriftSqlType.string,
         data['${effectivePrefix}recipe_order'],
       ),
+      amountView: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}amount_view'],
+      ),
     );
   }
 
@@ -1855,13 +1876,23 @@ class ListChoiceRow extends DataClass implements Insertable<ListChoiceRow> {
 
   /// Null is the default.
   final String? recipeOrder;
-  const ListChoiceRow({required this.household, this.recipeOrder});
+
+  /// The units chosen last, by the name of an `AmountView`; null until one is.
+  final String? amountView;
+  const ListChoiceRow({
+    required this.household,
+    this.recipeOrder,
+    this.amountView,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['household'] = Variable<String>(household);
     if (!nullToAbsent || recipeOrder != null) {
       map['recipe_order'] = Variable<String>(recipeOrder);
+    }
+    if (!nullToAbsent || amountView != null) {
+      map['amount_view'] = Variable<String>(amountView);
     }
     return map;
   }
@@ -1872,6 +1903,9 @@ class ListChoiceRow extends DataClass implements Insertable<ListChoiceRow> {
       recipeOrder: recipeOrder == null && nullToAbsent
           ? const Value.absent()
           : Value(recipeOrder),
+      amountView: amountView == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountView),
     );
   }
 
@@ -1883,6 +1917,7 @@ class ListChoiceRow extends DataClass implements Insertable<ListChoiceRow> {
     return ListChoiceRow(
       household: serializer.fromJson<String>(json['household']),
       recipeOrder: serializer.fromJson<String?>(json['recipeOrder']),
+      amountView: serializer.fromJson<String?>(json['amountView']),
     );
   }
   @override
@@ -1891,15 +1926,18 @@ class ListChoiceRow extends DataClass implements Insertable<ListChoiceRow> {
     return <String, dynamic>{
       'household': serializer.toJson<String>(household),
       'recipeOrder': serializer.toJson<String?>(recipeOrder),
+      'amountView': serializer.toJson<String?>(amountView),
     };
   }
 
   ListChoiceRow copyWith({
     String? household,
     Value<String?> recipeOrder = const Value.absent(),
+    Value<String?> amountView = const Value.absent(),
   }) => ListChoiceRow(
     household: household ?? this.household,
     recipeOrder: recipeOrder.present ? recipeOrder.value : this.recipeOrder,
+    amountView: amountView.present ? amountView.value : this.amountView,
   );
   ListChoiceRow copyWithCompanion(ListChoicesCompanion data) {
     return ListChoiceRow(
@@ -1907,6 +1945,9 @@ class ListChoiceRow extends DataClass implements Insertable<ListChoiceRow> {
       recipeOrder: data.recipeOrder.present
           ? data.recipeOrder.value
           : this.recipeOrder,
+      amountView: data.amountView.present
+          ? data.amountView.value
+          : this.amountView,
     );
   }
 
@@ -1914,43 +1955,50 @@ class ListChoiceRow extends DataClass implements Insertable<ListChoiceRow> {
   String toString() {
     return (StringBuffer('ListChoiceRow(')
           ..write('household: $household, ')
-          ..write('recipeOrder: $recipeOrder')
+          ..write('recipeOrder: $recipeOrder, ')
+          ..write('amountView: $amountView')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(household, recipeOrder);
+  int get hashCode => Object.hash(household, recipeOrder, amountView);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ListChoiceRow &&
           other.household == this.household &&
-          other.recipeOrder == this.recipeOrder);
+          other.recipeOrder == this.recipeOrder &&
+          other.amountView == this.amountView);
 }
 
 class ListChoicesCompanion extends UpdateCompanion<ListChoiceRow> {
   final Value<String> household;
   final Value<String?> recipeOrder;
+  final Value<String?> amountView;
   final Value<int> rowid;
   const ListChoicesCompanion({
     this.household = const Value.absent(),
     this.recipeOrder = const Value.absent(),
+    this.amountView = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ListChoicesCompanion.insert({
     required String household,
     this.recipeOrder = const Value.absent(),
+    this.amountView = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : household = Value(household);
   static Insertable<ListChoiceRow> custom({
     Expression<String>? household,
     Expression<String>? recipeOrder,
+    Expression<String>? amountView,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (household != null) 'household': household,
       if (recipeOrder != null) 'recipe_order': recipeOrder,
+      if (amountView != null) 'amount_view': amountView,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1958,11 +2006,13 @@ class ListChoicesCompanion extends UpdateCompanion<ListChoiceRow> {
   ListChoicesCompanion copyWith({
     Value<String>? household,
     Value<String?>? recipeOrder,
+    Value<String?>? amountView,
     Value<int>? rowid,
   }) {
     return ListChoicesCompanion(
       household: household ?? this.household,
       recipeOrder: recipeOrder ?? this.recipeOrder,
+      amountView: amountView ?? this.amountView,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1976,6 +2026,9 @@ class ListChoicesCompanion extends UpdateCompanion<ListChoiceRow> {
     if (recipeOrder.present) {
       map['recipe_order'] = Variable<String>(recipeOrder.value);
     }
+    if (amountView.present) {
+      map['amount_view'] = Variable<String>(amountView.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1987,6 +2040,689 @@ class ListChoicesCompanion extends UpdateCompanion<ListChoiceRow> {
     return (StringBuffer('ListChoicesCompanion(')
           ..write('household: $household, ')
           ..write('recipeOrder: $recipeOrder, ')
+          ..write('amountView: $amountView, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RecipeChoicesTable extends RecipeChoices
+    with TableInfo<$RecipeChoicesTable, RecipeChoiceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecipeChoicesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdMeta = const VerificationMeta(
+    'household',
+  );
+  @override
+  late final GeneratedColumn<String> household = GeneratedColumn<String>(
+    'household',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recipeMeta = const VerificationMeta('recipe');
+  @override
+  late final GeneratedColumn<String> recipe = GeneratedColumn<String>(
+    'recipe',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scaleMeta = const VerificationMeta('scale');
+  @override
+  late final GeneratedColumn<String> scale = GeneratedColumn<String>(
+    'scale',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _viewMeta = const VerificationMeta('view');
+  @override
+  late final GeneratedColumn<String> view = GeneratedColumn<String>(
+    'view',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [household, recipe, scale, view];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recipe_choices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecipeChoiceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household')) {
+      context.handle(
+        _householdMeta,
+        household.isAcceptableOrUnknown(data['household']!, _householdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_householdMeta);
+    }
+    if (data.containsKey('recipe')) {
+      context.handle(
+        _recipeMeta,
+        recipe.isAcceptableOrUnknown(data['recipe']!, _recipeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recipeMeta);
+    }
+    if (data.containsKey('scale')) {
+      context.handle(
+        _scaleMeta,
+        scale.isAcceptableOrUnknown(data['scale']!, _scaleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scaleMeta);
+    }
+    if (data.containsKey('view')) {
+      context.handle(
+        _viewMeta,
+        view.isAcceptableOrUnknown(data['view']!, _viewMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_viewMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {household, recipe};
+  @override
+  RecipeChoiceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecipeChoiceRow(
+      household: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household'],
+      )!,
+      recipe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recipe'],
+      )!,
+      scale: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scale'],
+      )!,
+      view: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}view'],
+      )!,
+    );
+  }
+
+  @override
+  $RecipeChoicesTable createAlias(String alias) {
+    return $RecipeChoicesTable(attachedDatabase, alias);
+  }
+}
+
+class RecipeChoiceRow extends DataClass implements Insertable<RecipeChoiceRow> {
+  final String household;
+  final String recipe;
+
+  /// A fraction, such as "3/2".
+  final String scale;
+
+  /// The name of an `AmountView`.
+  final String view;
+  const RecipeChoiceRow({
+    required this.household,
+    required this.recipe,
+    required this.scale,
+    required this.view,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household'] = Variable<String>(household);
+    map['recipe'] = Variable<String>(recipe);
+    map['scale'] = Variable<String>(scale);
+    map['view'] = Variable<String>(view);
+    return map;
+  }
+
+  RecipeChoicesCompanion toCompanion(bool nullToAbsent) {
+    return RecipeChoicesCompanion(
+      household: Value(household),
+      recipe: Value(recipe),
+      scale: Value(scale),
+      view: Value(view),
+    );
+  }
+
+  factory RecipeChoiceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecipeChoiceRow(
+      household: serializer.fromJson<String>(json['household']),
+      recipe: serializer.fromJson<String>(json['recipe']),
+      scale: serializer.fromJson<String>(json['scale']),
+      view: serializer.fromJson<String>(json['view']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'household': serializer.toJson<String>(household),
+      'recipe': serializer.toJson<String>(recipe),
+      'scale': serializer.toJson<String>(scale),
+      'view': serializer.toJson<String>(view),
+    };
+  }
+
+  RecipeChoiceRow copyWith({
+    String? household,
+    String? recipe,
+    String? scale,
+    String? view,
+  }) => RecipeChoiceRow(
+    household: household ?? this.household,
+    recipe: recipe ?? this.recipe,
+    scale: scale ?? this.scale,
+    view: view ?? this.view,
+  );
+  RecipeChoiceRow copyWithCompanion(RecipeChoicesCompanion data) {
+    return RecipeChoiceRow(
+      household: data.household.present ? data.household.value : this.household,
+      recipe: data.recipe.present ? data.recipe.value : this.recipe,
+      scale: data.scale.present ? data.scale.value : this.scale,
+      view: data.view.present ? data.view.value : this.view,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecipeChoiceRow(')
+          ..write('household: $household, ')
+          ..write('recipe: $recipe, ')
+          ..write('scale: $scale, ')
+          ..write('view: $view')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(household, recipe, scale, view);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecipeChoiceRow &&
+          other.household == this.household &&
+          other.recipe == this.recipe &&
+          other.scale == this.scale &&
+          other.view == this.view);
+}
+
+class RecipeChoicesCompanion extends UpdateCompanion<RecipeChoiceRow> {
+  final Value<String> household;
+  final Value<String> recipe;
+  final Value<String> scale;
+  final Value<String> view;
+  final Value<int> rowid;
+  const RecipeChoicesCompanion({
+    this.household = const Value.absent(),
+    this.recipe = const Value.absent(),
+    this.scale = const Value.absent(),
+    this.view = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecipeChoicesCompanion.insert({
+    required String household,
+    required String recipe,
+    required String scale,
+    required String view,
+    this.rowid = const Value.absent(),
+  }) : household = Value(household),
+       recipe = Value(recipe),
+       scale = Value(scale),
+       view = Value(view);
+  static Insertable<RecipeChoiceRow> custom({
+    Expression<String>? household,
+    Expression<String>? recipe,
+    Expression<String>? scale,
+    Expression<String>? view,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (household != null) 'household': household,
+      if (recipe != null) 'recipe': recipe,
+      if (scale != null) 'scale': scale,
+      if (view != null) 'view': view,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecipeChoicesCompanion copyWith({
+    Value<String>? household,
+    Value<String>? recipe,
+    Value<String>? scale,
+    Value<String>? view,
+    Value<int>? rowid,
+  }) {
+    return RecipeChoicesCompanion(
+      household: household ?? this.household,
+      recipe: recipe ?? this.recipe,
+      scale: scale ?? this.scale,
+      view: view ?? this.view,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (household.present) {
+      map['household'] = Variable<String>(household.value);
+    }
+    if (recipe.present) {
+      map['recipe'] = Variable<String>(recipe.value);
+    }
+    if (scale.present) {
+      map['scale'] = Variable<String>(scale.value);
+    }
+    if (view.present) {
+      map['view'] = Variable<String>(view.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecipeChoicesCompanion(')
+          ..write('household: $household, ')
+          ..write('recipe: $recipe, ')
+          ..write('scale: $scale, ')
+          ..write('view: $view, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LargePhotosTable extends LargePhotos
+    with TableInfo<$LargePhotosTable, LargePhotoRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LargePhotosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdMeta = const VerificationMeta(
+    'household',
+  );
+  @override
+  late final GeneratedColumn<String> household = GeneratedColumn<String>(
+    'household',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recipeMeta = const VerificationMeta('recipe');
+  @override
+  late final GeneratedColumn<String> recipe = GeneratedColumn<String>(
+    'recipe',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<Uint8List> bytes = GeneratedColumn<Uint8List>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openedAtMeta = const VerificationMeta(
+    'openedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> openedAt = GeneratedColumn<DateTime>(
+    'opened_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    household,
+    recipe,
+    version,
+    bytes,
+    openedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'large_photos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LargePhotoRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household')) {
+      context.handle(
+        _householdMeta,
+        household.isAcceptableOrUnknown(data['household']!, _householdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_householdMeta);
+    }
+    if (data.containsKey('recipe')) {
+      context.handle(
+        _recipeMeta,
+        recipe.isAcceptableOrUnknown(data['recipe']!, _recipeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recipeMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    if (data.containsKey('opened_at')) {
+      context.handle(
+        _openedAtMeta,
+        openedAt.isAcceptableOrUnknown(data['opened_at']!, _openedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_openedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {household, recipe};
+  @override
+  LargePhotoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LargePhotoRow(
+      household: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household'],
+      )!,
+      recipe: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recipe'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version'],
+      )!,
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}bytes'],
+      )!,
+      openedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}opened_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LargePhotosTable createAlias(String alias) {
+    return $LargePhotosTable(attachedDatabase, alias);
+  }
+}
+
+class LargePhotoRow extends DataClass implements Insertable<LargePhotoRow> {
+  final String household;
+  final String recipe;
+  final String version;
+  final Uint8List bytes;
+  final DateTime openedAt;
+  const LargePhotoRow({
+    required this.household,
+    required this.recipe,
+    required this.version,
+    required this.bytes,
+    required this.openedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household'] = Variable<String>(household);
+    map['recipe'] = Variable<String>(recipe);
+    map['version'] = Variable<String>(version);
+    map['bytes'] = Variable<Uint8List>(bytes);
+    map['opened_at'] = Variable<DateTime>(openedAt);
+    return map;
+  }
+
+  LargePhotosCompanion toCompanion(bool nullToAbsent) {
+    return LargePhotosCompanion(
+      household: Value(household),
+      recipe: Value(recipe),
+      version: Value(version),
+      bytes: Value(bytes),
+      openedAt: Value(openedAt),
+    );
+  }
+
+  factory LargePhotoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LargePhotoRow(
+      household: serializer.fromJson<String>(json['household']),
+      recipe: serializer.fromJson<String>(json['recipe']),
+      version: serializer.fromJson<String>(json['version']),
+      bytes: serializer.fromJson<Uint8List>(json['bytes']),
+      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'household': serializer.toJson<String>(household),
+      'recipe': serializer.toJson<String>(recipe),
+      'version': serializer.toJson<String>(version),
+      'bytes': serializer.toJson<Uint8List>(bytes),
+      'openedAt': serializer.toJson<DateTime>(openedAt),
+    };
+  }
+
+  LargePhotoRow copyWith({
+    String? household,
+    String? recipe,
+    String? version,
+    Uint8List? bytes,
+    DateTime? openedAt,
+  }) => LargePhotoRow(
+    household: household ?? this.household,
+    recipe: recipe ?? this.recipe,
+    version: version ?? this.version,
+    bytes: bytes ?? this.bytes,
+    openedAt: openedAt ?? this.openedAt,
+  );
+  LargePhotoRow copyWithCompanion(LargePhotosCompanion data) {
+    return LargePhotoRow(
+      household: data.household.present ? data.household.value : this.household,
+      recipe: data.recipe.present ? data.recipe.value : this.recipe,
+      version: data.version.present ? data.version.value : this.version,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LargePhotoRow(')
+          ..write('household: $household, ')
+          ..write('recipe: $recipe, ')
+          ..write('version: $version, ')
+          ..write('bytes: $bytes, ')
+          ..write('openedAt: $openedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    household,
+    recipe,
+    version,
+    $driftBlobEquality.hash(bytes),
+    openedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LargePhotoRow &&
+          other.household == this.household &&
+          other.recipe == this.recipe &&
+          other.version == this.version &&
+          $driftBlobEquality.equals(other.bytes, this.bytes) &&
+          other.openedAt == this.openedAt);
+}
+
+class LargePhotosCompanion extends UpdateCompanion<LargePhotoRow> {
+  final Value<String> household;
+  final Value<String> recipe;
+  final Value<String> version;
+  final Value<Uint8List> bytes;
+  final Value<DateTime> openedAt;
+  final Value<int> rowid;
+  const LargePhotosCompanion({
+    this.household = const Value.absent(),
+    this.recipe = const Value.absent(),
+    this.version = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.openedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LargePhotosCompanion.insert({
+    required String household,
+    required String recipe,
+    required String version,
+    required Uint8List bytes,
+    required DateTime openedAt,
+    this.rowid = const Value.absent(),
+  }) : household = Value(household),
+       recipe = Value(recipe),
+       version = Value(version),
+       bytes = Value(bytes),
+       openedAt = Value(openedAt);
+  static Insertable<LargePhotoRow> custom({
+    Expression<String>? household,
+    Expression<String>? recipe,
+    Expression<String>? version,
+    Expression<Uint8List>? bytes,
+    Expression<DateTime>? openedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (household != null) 'household': household,
+      if (recipe != null) 'recipe': recipe,
+      if (version != null) 'version': version,
+      if (bytes != null) 'bytes': bytes,
+      if (openedAt != null) 'opened_at': openedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LargePhotosCompanion copyWith({
+    Value<String>? household,
+    Value<String>? recipe,
+    Value<String>? version,
+    Value<Uint8List>? bytes,
+    Value<DateTime>? openedAt,
+    Value<int>? rowid,
+  }) {
+    return LargePhotosCompanion(
+      household: household ?? this.household,
+      recipe: recipe ?? this.recipe,
+      version: version ?? this.version,
+      bytes: bytes ?? this.bytes,
+      openedAt: openedAt ?? this.openedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (household.present) {
+      map['household'] = Variable<String>(household.value);
+    }
+    if (recipe.present) {
+      map['recipe'] = Variable<String>(recipe.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<Uint8List>(bytes.value);
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<DateTime>(openedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LargePhotosCompanion(')
+          ..write('household: $household, ')
+          ..write('recipe: $recipe, ')
+          ..write('version: $version, ')
+          ..write('bytes: $bytes, ')
+          ..write('openedAt: $openedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2002,7 +2738,12 @@ abstract class _$KitchenDatabase extends GeneratedDatabase {
   late final $CookbookCopiesTable cookbookCopies = $CookbookCopiesTable(this);
   late final $RecipeSyncsTable recipeSyncs = $RecipeSyncsTable(this);
   late final $ListChoicesTable listChoices = $ListChoicesTable(this);
+  late final $RecipeChoicesTable recipeChoices = $RecipeChoicesTable(this);
+  late final $LargePhotosTable largePhotos = $LargePhotosTable(this);
   late final RecipeDao recipeDao = RecipeDao(this as KitchenDatabase);
+  late final RecipePageDao recipePageDao = RecipePageDao(
+    this as KitchenDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2014,6 +2755,8 @@ abstract class _$KitchenDatabase extends GeneratedDatabase {
     cookbookCopies,
     recipeSyncs,
     listChoices,
+    recipeChoices,
+    largePhotos,
   ];
 }
 
@@ -3069,12 +3812,14 @@ typedef $$ListChoicesTableCreateCompanionBuilder =
     ListChoicesCompanion Function({
       required String household,
       Value<String?> recipeOrder,
+      Value<String?> amountView,
       Value<int> rowid,
     });
 typedef $$ListChoicesTableUpdateCompanionBuilder =
     ListChoicesCompanion Function({
       Value<String> household,
       Value<String?> recipeOrder,
+      Value<String?> amountView,
       Value<int> rowid,
     });
 
@@ -3094,6 +3839,11 @@ class $$ListChoicesTableFilterComposer
 
   ColumnFilters<String> get recipeOrder => $composableBuilder(
     column: $table.recipeOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get amountView => $composableBuilder(
+    column: $table.amountView,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3116,6 +3866,11 @@ class $$ListChoicesTableOrderingComposer
     column: $table.recipeOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get amountView => $composableBuilder(
+    column: $table.amountView,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ListChoicesTableAnnotationComposer
@@ -3132,6 +3887,11 @@ class $$ListChoicesTableAnnotationComposer
 
   GeneratedColumn<String> get recipeOrder => $composableBuilder(
     column: $table.recipeOrder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get amountView => $composableBuilder(
+    column: $table.amountView,
     builder: (column) => column,
   );
 }
@@ -3169,20 +3929,24 @@ class $$ListChoicesTableTableManager
               ({
                 Value<String> household = const Value.absent(),
                 Value<String?> recipeOrder = const Value.absent(),
+                Value<String?> amountView = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ListChoicesCompanion(
                 household: household,
                 recipeOrder: recipeOrder,
+                amountView: amountView,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String household,
                 Value<String?> recipeOrder = const Value.absent(),
+                Value<String?> amountView = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ListChoicesCompanion.insert(
                 household: household,
                 recipeOrder: recipeOrder,
+                amountView: amountView,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3219,6 +3983,411 @@ typedef $$ListChoicesTableProcessedTableManager =
       ListChoiceRow,
       PrefetchHooks Function()
     >;
+typedef $$RecipeChoicesTableCreateCompanionBuilder =
+    RecipeChoicesCompanion Function({
+      required String household,
+      required String recipe,
+      required String scale,
+      required String view,
+      Value<int> rowid,
+    });
+typedef $$RecipeChoicesTableUpdateCompanionBuilder =
+    RecipeChoicesCompanion Function({
+      Value<String> household,
+      Value<String> recipe,
+      Value<String> scale,
+      Value<String> view,
+      Value<int> rowid,
+    });
+
+class $$RecipeChoicesTableFilterComposer
+    extends Composer<_$KitchenDatabase, $RecipeChoicesTable> {
+  $$RecipeChoicesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get household => $composableBuilder(
+    column: $table.household,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recipe => $composableBuilder(
+    column: $table.recipe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scale => $composableBuilder(
+    column: $table.scale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get view => $composableBuilder(
+    column: $table.view,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RecipeChoicesTableOrderingComposer
+    extends Composer<_$KitchenDatabase, $RecipeChoicesTable> {
+  $$RecipeChoicesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get household => $composableBuilder(
+    column: $table.household,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recipe => $composableBuilder(
+    column: $table.recipe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scale => $composableBuilder(
+    column: $table.scale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get view => $composableBuilder(
+    column: $table.view,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RecipeChoicesTableAnnotationComposer
+    extends Composer<_$KitchenDatabase, $RecipeChoicesTable> {
+  $$RecipeChoicesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get household =>
+      $composableBuilder(column: $table.household, builder: (column) => column);
+
+  GeneratedColumn<String> get recipe =>
+      $composableBuilder(column: $table.recipe, builder: (column) => column);
+
+  GeneratedColumn<String> get scale =>
+      $composableBuilder(column: $table.scale, builder: (column) => column);
+
+  GeneratedColumn<String> get view =>
+      $composableBuilder(column: $table.view, builder: (column) => column);
+}
+
+class $$RecipeChoicesTableTableManager
+    extends
+        RootTableManager<
+          _$KitchenDatabase,
+          $RecipeChoicesTable,
+          RecipeChoiceRow,
+          $$RecipeChoicesTableFilterComposer,
+          $$RecipeChoicesTableOrderingComposer,
+          $$RecipeChoicesTableAnnotationComposer,
+          $$RecipeChoicesTableCreateCompanionBuilder,
+          $$RecipeChoicesTableUpdateCompanionBuilder,
+          (
+            RecipeChoiceRow,
+            BaseReferences<
+              _$KitchenDatabase,
+              $RecipeChoicesTable,
+              RecipeChoiceRow
+            >,
+          ),
+          RecipeChoiceRow,
+          PrefetchHooks Function()
+        > {
+  $$RecipeChoicesTableTableManager(
+    _$KitchenDatabase db,
+    $RecipeChoicesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecipeChoicesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecipeChoicesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecipeChoicesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> household = const Value.absent(),
+                Value<String> recipe = const Value.absent(),
+                Value<String> scale = const Value.absent(),
+                Value<String> view = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecipeChoicesCompanion(
+                household: household,
+                recipe: recipe,
+                scale: scale,
+                view: view,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String household,
+                required String recipe,
+                required String scale,
+                required String view,
+                Value<int> rowid = const Value.absent(),
+              }) => RecipeChoicesCompanion.insert(
+                household: household,
+                recipe: recipe,
+                scale: scale,
+                view: view,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecipeChoicesTable, RecipeChoiceRow>(table),
+                  BaseReferences<
+                    _$KitchenDatabase,
+                    $RecipeChoicesTable,
+                    RecipeChoiceRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RecipeChoicesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$KitchenDatabase,
+      $RecipeChoicesTable,
+      RecipeChoiceRow,
+      $$RecipeChoicesTableFilterComposer,
+      $$RecipeChoicesTableOrderingComposer,
+      $$RecipeChoicesTableAnnotationComposer,
+      $$RecipeChoicesTableCreateCompanionBuilder,
+      $$RecipeChoicesTableUpdateCompanionBuilder,
+      (
+        RecipeChoiceRow,
+        BaseReferences<_$KitchenDatabase, $RecipeChoicesTable, RecipeChoiceRow>,
+      ),
+      RecipeChoiceRow,
+      PrefetchHooks Function()
+    >;
+typedef $$LargePhotosTableCreateCompanionBuilder =
+    LargePhotosCompanion Function({
+      required String household,
+      required String recipe,
+      required String version,
+      required Uint8List bytes,
+      required DateTime openedAt,
+      Value<int> rowid,
+    });
+typedef $$LargePhotosTableUpdateCompanionBuilder =
+    LargePhotosCompanion Function({
+      Value<String> household,
+      Value<String> recipe,
+      Value<String> version,
+      Value<Uint8List> bytes,
+      Value<DateTime> openedAt,
+      Value<int> rowid,
+    });
+
+class $$LargePhotosTableFilterComposer
+    extends Composer<_$KitchenDatabase, $LargePhotosTable> {
+  $$LargePhotosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get household => $composableBuilder(
+    column: $table.household,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recipe => $composableBuilder(
+    column: $table.recipe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LargePhotosTableOrderingComposer
+    extends Composer<_$KitchenDatabase, $LargePhotosTable> {
+  $$LargePhotosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get household => $composableBuilder(
+    column: $table.household,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recipe => $composableBuilder(
+    column: $table.recipe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LargePhotosTableAnnotationComposer
+    extends Composer<_$KitchenDatabase, $LargePhotosTable> {
+  $$LargePhotosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get household =>
+      $composableBuilder(column: $table.household, builder: (column) => column);
+
+  GeneratedColumn<String> get recipe =>
+      $composableBuilder(column: $table.recipe, builder: (column) => column);
+
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
+}
+
+class $$LargePhotosTableTableManager
+    extends
+        RootTableManager<
+          _$KitchenDatabase,
+          $LargePhotosTable,
+          LargePhotoRow,
+          $$LargePhotosTableFilterComposer,
+          $$LargePhotosTableOrderingComposer,
+          $$LargePhotosTableAnnotationComposer,
+          $$LargePhotosTableCreateCompanionBuilder,
+          $$LargePhotosTableUpdateCompanionBuilder,
+          (
+            LargePhotoRow,
+            BaseReferences<_$KitchenDatabase, $LargePhotosTable, LargePhotoRow>,
+          ),
+          LargePhotoRow,
+          PrefetchHooks Function()
+        > {
+  $$LargePhotosTableTableManager(_$KitchenDatabase db, $LargePhotosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LargePhotosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LargePhotosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LargePhotosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> household = const Value.absent(),
+                Value<String> recipe = const Value.absent(),
+                Value<String> version = const Value.absent(),
+                Value<Uint8List> bytes = const Value.absent(),
+                Value<DateTime> openedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LargePhotosCompanion(
+                household: household,
+                recipe: recipe,
+                version: version,
+                bytes: bytes,
+                openedAt: openedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String household,
+                required String recipe,
+                required String version,
+                required Uint8List bytes,
+                required DateTime openedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LargePhotosCompanion.insert(
+                household: household,
+                recipe: recipe,
+                version: version,
+                bytes: bytes,
+                openedAt: openedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LargePhotosTable, LargePhotoRow>(table),
+                  BaseReferences<
+                    _$KitchenDatabase,
+                    $LargePhotosTable,
+                    LargePhotoRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LargePhotosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$KitchenDatabase,
+      $LargePhotosTable,
+      LargePhotoRow,
+      $$LargePhotosTableFilterComposer,
+      $$LargePhotosTableOrderingComposer,
+      $$LargePhotosTableAnnotationComposer,
+      $$LargePhotosTableCreateCompanionBuilder,
+      $$LargePhotosTableUpdateCompanionBuilder,
+      (
+        LargePhotoRow,
+        BaseReferences<_$KitchenDatabase, $LargePhotosTable, LargePhotoRow>,
+      ),
+      LargePhotoRow,
+      PrefetchHooks Function()
+    >;
 
 class $KitchenDatabaseManager {
   final _$KitchenDatabase _db;
@@ -3235,4 +4404,8 @@ class $KitchenDatabaseManager {
       $$RecipeSyncsTableTableManager(_db, _db.recipeSyncs);
   $$ListChoicesTableTableManager get listChoices =>
       $$ListChoicesTableTableManager(_db, _db.listChoices);
+  $$RecipeChoicesTableTableManager get recipeChoices =>
+      $$RecipeChoicesTableTableManager(_db, _db.recipeChoices);
+  $$LargePhotosTableTableManager get largePhotos =>
+      $$LargePhotosTableTableManager(_db, _db.largePhotos);
 }

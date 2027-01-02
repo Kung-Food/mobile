@@ -1,14 +1,14 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:kung_food/data/api/ask_server.dart';
 import 'package:kung_food/data/api/body_keeping_client.dart';
 import 'package:kung_food/data/api/generated/api.dart';
-import 'package:kung_food/data/api/read_kept_body.dart';
 import 'package:kung_food/data/api/server_answer.dart';
 import 'package:kung_food/data/database/kitchen_database.dart';
 import 'package:kung_food/data/recipes/recipe_line_building.dart';
+import 'package:kung_food/data/recipes/recipe_photo_copier.dart';
+import 'package:kung_food/data/recipes/write_if_wanted.dart';
 import 'package:kung_food/domain/search_words.dart';
 import 'package:kung_food/domain/server_address.dart';
 import 'package:kung_food/domain/server_fit.dart';
@@ -48,6 +48,12 @@ class RecipeSync {
   final Future<bool> Function() _isWanted;
 
   late final Api _api = _createApi(_client);
+  late final RecipePhotoCopier _copier = RecipePhotoCopier(
+    database: _database,
+    api: _api,
+    household: _household,
+    isWanted: _isWanted,
+  );
 
   /// How many recipes were left out, as not understood.
   int _leftOut = 0;
@@ -112,16 +118,8 @@ class RecipeSync {
     ]);
   }
 
-  /// Runs a write in one transaction, or gives null, and writes nothing, when
-  /// the kitchen is no longer wanted or its database is closed.
-  Future<T?> _write<T extends Object>(Future<T> Function() write) async {
-    final done = await _database.runIfOpen(
-      () => _database.transaction(
-        () async => (value: await _isWanted() ? await write() : null),
-      ),
-    );
-    return done?.value;
-  }
+  Future<T?> _write<T extends Object>(Future<T> Function() write) =>
+      writeIfWanted(_database, _isWanted, write);
 
   /// Deletes what the server has no more, and gives the ids to copy.
   Future<List<String>> _compareStamps(List<RecipeStampItem> stamps) async {
@@ -243,24 +241,19 @@ class RecipeSync {
     final kept = await dao.readPhotoVersions(_household);
     final missing = <_Photo>[];
     for (final row in await dao.readListings(_household)) {
-      final item = _readItem(row.listing);
-      final photo = item?.photo;
-      if (item == null ||
-          photo == null ||
-          photo.state != PhotoState.ready ||
-          photo.variants.isEmpty ||
-          kept[row.id] == photo.version) {
+      final item = RecipePhotoCopier.readItem(row.listing);
+      final photo = RecipePhotoCopier.choosePhoto(
+        item?.photo,
+        _smallestPhotoEdge,
+      );
+      if (item == null || photo == null || kept[row.id] == photo.version) {
         continue;
       }
-      final variant = photo.variants.firstWhere(
-        (variant) => variant.edge >= _smallestPhotoEdge,
-        orElse: () => photo.variants.last,
-      );
       missing.add((
         recipe: row.id,
         name: foldForSearch(item.title),
         version: photo.version,
-        edge: variant.edge,
+        edge: photo.edge,
       ));
     }
     return missing..sort((a, b) => a.name.compareTo(b.name));
@@ -268,35 +261,22 @@ class RecipeSync {
 
   /// Fetches one photo. Says whether more are to be asked for.
   Future<bool> _copyPhoto(_Photo photo) async {
-    final answer = await askServer(
-      () => _api.recipePhotos.getRecipePhotoImage(
-        householdId: _household,
-        recipeId: photo.recipe,
-        variant: '${photo.edge}.webp',
-        v: photo.version,
+    final answer = await _copier.copyPhoto(
+      photo.recipe,
+      version: photo.version,
+      edge: photo.edge,
+      write: (bytes) => _database.recipeDao.writePhoto(
+        RecipePhotoRow(
+          household: _household,
+          recipe: photo.recipe,
+          version: photo.version,
+          bytes: bytes,
+        ),
       ),
     );
     switch (answer) {
-      case Answered(:final value):
-        // Such as the sign-in page of a Wi-Fi.
-        if (!_isWebp(value)) return true;
-        final isWritten = await _write(() async {
-          final dao = _database.recipeDao;
-          final listing = await dao.readListing(_household, photo.recipe);
-          if (listing != null &&
-              _readItem(listing)?.photo?.version == photo.version) {
-            await dao.writePhoto(
-              RecipePhotoRow(
-                household: _household,
-                recipe: photo.recipe,
-                version: photo.version,
-                bytes: Uint8List.fromList(value),
-              ),
-            );
-          }
-          return true;
-        });
-        return isWritten != null;
+      case Answered(value: final isWanted):
+        return isWanted;
       case NotReached():
         return false;
       case Refused(:final problem):
@@ -313,14 +293,6 @@ class RecipeSync {
 
   Api _createApi(http.Client client) =>
       Api(client, baseUrl: Uri.parse(_server.origin));
-
-  RecipeListItem? _readItem(String listing) =>
-      readKeptBody(listing, RecipeListItem.fromJson);
-
-  bool _isWebp(List<int> bytes) =>
-      bytes.length > 12 &&
-      String.fromCharCodes(bytes, 0, 4) == 'RIFF' &&
-      String.fromCharCodes(bytes, 8, 12) == 'WEBP';
 
   SyncOutcome _describeFailure<T>(ServerAnswer<T> answer) =>
       answer is NotReached

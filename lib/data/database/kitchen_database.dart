@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:kung_food/data/database/cookbook_copies.dart';
+import 'package:kung_food/data/database/large_photos.dart';
 import 'package:kung_food/data/database/list_choices.dart';
+import 'package:kung_food/data/database/recipe_choices.dart';
 import 'package:kung_food/data/database/recipe_copies.dart';
 import 'package:kung_food/data/database/recipe_dao.dart';
 import 'package:kung_food/data/database/recipe_lines.dart';
+import 'package:kung_food/data/database/recipe_page_dao.dart';
 import 'package:kung_food/data/database/recipe_photos.dart';
 import 'package:kung_food/data/database/recipe_syncs.dart';
 
@@ -20,8 +23,10 @@ part 'kitchen_database.g.dart';
     CookbookCopies,
     RecipeSyncs,
     ListChoices,
+    RecipeChoices,
+    LargePhotos,
   ],
-  daos: [RecipeDao],
+  daos: [RecipeDao, RecipePageDao],
 )
 class KitchenDatabase extends _$KitchenDatabase {
   KitchenDatabase(super.executor);
@@ -30,10 +35,15 @@ class KitchenDatabase extends _$KitchenDatabase {
   bool _isClosing = false;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, _) => transaction(() async {
+      await migrator.createTable(recipeChoices);
+      await migrator.createTable(largePhotos);
+      await migrator.addColumn(listChoices, listChoices.amountView);
+    }),
     beforeOpen: (_) async {
       await customStatement('PRAGMA journal_mode = WAL');
       await customStatement('PRAGMA foreign_keys = ON');
@@ -66,7 +76,7 @@ class KitchenDatabase extends _$KitchenDatabase {
   /// Deletes what is kept of households that are not among [households].
   Future<void> deleteOtherHouseholds(Set<String> households) =>
       transaction(() async {
-        // Lines and photos go with their recipes.
+        // Lines, photos and choices go with their recipes.
         await (delete(
           recipeCopies,
         )..where((row) => row.household.isNotIn(households))).go();

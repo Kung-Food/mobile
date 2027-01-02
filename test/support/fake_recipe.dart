@@ -14,6 +14,7 @@ class FakeRecipe {
     this.verdicts = const [],
     this.photoState = 'Ready',
     this.photoEdges = const [160, 320, 640],
+    this.detail = const {},
   }) : title = title ?? 'Recipe $id';
 
   final String id;
@@ -24,6 +25,9 @@ class FakeRecipe {
   List<String> steps;
   int? totalMinutes;
   String? lastCookedOn;
+
+  /// What reading the recipe answers in place of what is made from the rest.
+  Map<String, Object?> detail;
 
   /// Null for none.
   String? photoVersion;
@@ -103,6 +107,29 @@ class FakeRecipe {
     if (tags.isNotEmpty) 'tags': tags,
     'photo': ?_buildPhoto(),
     'addedLater': 'kept as it came',
+    ...detail,
+  };
+
+  /// Makes a line as reading a recipe answers it, with [facts] over one with
+  /// no amount.
+  static Map<String, Object?> buildLine(
+    String id, [
+    Map<String, Object?> facts = const {},
+  ]) => {
+    'id': id,
+    'text': '$id as written',
+    'quantity': null,
+    'unit': null,
+    'food': id,
+    'note': null,
+    'quantityTo': null,
+    ...facts,
+  };
+
+  /// Makes an exact fraction as the API writes it.
+  static Map<String, Object?> buildFraction(int top, [int bottom = 1]) => {
+    'numerator': top,
+    'denominator': bottom,
   };
 
   Map<String, Object?>? _buildPhoto() => photoVersion == null

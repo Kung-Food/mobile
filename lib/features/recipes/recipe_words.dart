@@ -7,21 +7,7 @@ import 'package:kung_food/domain/recipe_order.dart';
 import 'package:kung_food/domain/sync_outcome.dart';
 import 'package:kung_food/domain/time_since.dart';
 import 'package:kung_food/domain/verdict_kind.dart';
-
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+import 'package:kung_food/features/shared/day_words.dart';
 
 /// Says a recipe's time and when it was last cooked, as its row does.
 String describeRecipeLine(RecipeEntry recipe, {required DateTime today}) {
@@ -49,8 +35,7 @@ String describeTimeSince(TimeSince since) => switch (since) {
   SinceYesterday() => 'yesterday',
   SinceDays(:final days) => '$days days ago',
   SinceWeeks(:final weeks) => '$weeks weeks ago',
-  SinceDate(:final date) =>
-    'on ${date.day} ${_months[date.month - 1]} ${date.year}',
+  SinceDate(:final date) => 'on ${describeDay(date)}',
 };
 
 /// Says what a search or the filters show, as the web does.
