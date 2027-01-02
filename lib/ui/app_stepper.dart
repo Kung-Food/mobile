@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:kung_food/ui/app_icon.dart';
 import 'package:kung_food/ui/app_icon_button.dart';
 import 'package:kung_food/ui/app_look.dart';
@@ -41,9 +43,9 @@ class AppStepper extends StatefulWidget {
 }
 
 class _AppStepperState extends State<AppStepper> {
-  /// What the two steps, the number, the edge and the gap take.
-  static const _otherWidth = 48.0 + 48 + 48 + 2 + 4;
-  static const _leastUnitWidth = 40.0;
+  /// What the two steps, the edge and the gap take.
+  static const _otherWidth = 48.0 + 48 + 2 + 4;
+  static const _leastNumberWidth = 20.0;
 
   late final TextEditingController _typed = TextEditingController(
     text: widget.value,
@@ -110,7 +112,7 @@ class _AppStepperState extends State<AppStepper> {
       maxLines: isLarge ? null : 1,
       overflow: isLarge ? null : TextOverflow.ellipsis,
     );
-    final field = IntrinsicWidth(
+    Widget buildField({required bool hasUnit}) => IntrinsicWidth(
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 48),
         child: Semantics(
@@ -130,14 +132,23 @@ class _AppStepperState extends State<AppStepper> {
               decimal: true,
             ),
             textInputAction: TextInputAction.done,
-            textAlign: TextAlign.center,
+            textAlign: hasUnit ? TextAlign.end : TextAlign.center,
             autocorrect: false,
             enableSuggestions: false,
             style: text.strongBody,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 14),
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              // In the field, so that a tap on it is one on the number.
+              suffix: hasUnit
+                  ? ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 4),
+                        child: unit,
+                      ),
+                    )
+                  : null,
             ),
           ),
         ),
@@ -165,27 +176,26 @@ class _AppStepperState extends State<AppStepper> {
             mainAxisSize: MainAxisSize.min,
             children: [
               buildStep(AppIcon.remove, 'Fewer $name', widget.onFewer),
-              // As wide as its number, and no wider than two steps.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 96),
-                child: field,
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: hasUnit ? double.infinity : 96,
+                  ),
+                  child: buildField(hasUnit: hasUnit),
+                ),
               ),
-              if (hasUnit) ...[
-                Flexible(child: ExcludeSemantics(child: unit)),
-                const SizedBox(width: 4),
-              ],
               buildStep(AppIcon.add, 'More $name', widget.onMore),
             ],
           ),
         ),
       ),
     );
-    // The unit is left out where too little of it could be seen.
+    // The unit is left out where the whole of it has no room.
     final row = isLarge
         ? buildRow(hasUnit: false)
         : LayoutBuilder(
             builder: (context, constraints) => buildRow(
-              hasUnit: constraints.maxWidth - _otherWidth >= _leastUnitWidth,
+              hasUnit: constraints.maxWidth >= _measureWhole(context),
             ),
           );
     if (!isLarge) return row;
@@ -194,5 +204,24 @@ class _AppStepperState extends State<AppStepper> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [row, unit],
     );
+  }
+
+  /// Gives how wide the stepper is with its number and its unit.
+  double _measureWhole(BuildContext context) {
+    double measure(String words) {
+      final painter = TextPainter(
+        text: TextSpan(text: words, style: AppText.read(context).strongBody),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    // The cursor stands beside the number.
+    final number = max(_leastNumberWidth, measure(widget.value) + 4);
+    return _otherWidth + number + measure(widget.unit);
   }
 }

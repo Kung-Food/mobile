@@ -138,6 +138,20 @@ void main() {
     expect((await keepLines([_buildLine('salt')])).single.isAsWritten, isFalse);
   });
 
+  test('a line with a number that the server read no amount from is its text, '
+      'which is never scaled', () async {
+    Future<bool> checkIsAsWritten(String text) async => (await keepLines([
+      _buildLine('a', {'text': text, 'quantity': null, 'unit': null}),
+    ])).single.isAsWritten;
+
+    for (final text in ['about 2 cups flour', 'juice of ½ lemon', '(3) eggs']) {
+      expect(await checkIsAsWritten(text), isTrue, reason: text);
+    }
+    for (final text in ['salt to taste', '00 flour, to dust']) {
+      expect(await checkIsAsWritten(text), isFalse, reason: text);
+    }
+  });
+
   test('a step is cut where it names a line of the recipe', () async {
     final recipe = await keep({
       'ingredientGroups': [

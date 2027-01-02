@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kung_food/ui/app_icon.dart';
@@ -67,6 +68,24 @@ void main() {
       semantics.dispose();
     });
   }
+
+  testWidgets('the stepper says its unit whole, or not at all', (tester) async {
+    await openOnScreen(tester, const Size(392, 800));
+    await chooseRecipeUnits(tester, 'Grams');
+    final unit = find.text('servings');
+    expect(unit, findsOneWidget);
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: unit, matching: find.byType(RichText)),
+    );
+    expect(
+      paragraph.size.width,
+      greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
+    );
+
+    tester.view.physicalSize = const Size(320, 800);
+    await tester.pumpAndSettle();
+    expect(unit, findsNothing);
+  });
 
   testWidgets('the back button is dark with a light arrow in the dark', (
     tester,

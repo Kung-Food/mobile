@@ -90,11 +90,12 @@ RecipeLine _mapLine(IngredientLineDetail line) {
   };
   final hasAmount =
       line.quantity != null || line.quantityTo != null || line.unit != null;
-  final isAsWritten =
-      hasAmount &&
-      (quantity == null ||
-          line.food == null ||
-          (line.weight != null && weight == null));
+  final isAsWritten = hasAmount
+      ? quantity == null ||
+            line.food == null ||
+            (line.weight != null && weight == null)
+      // Such as "about 2 cups flour", which the server could not read either.
+      : _numberInText.hasMatch(line.text);
   final linked = switch (line.subRecipe) {
     null => null,
     final it => LinkedRecipe(
@@ -122,6 +123,11 @@ RecipeLine _mapLine(IngredientLineDetail line) {
     linkedRecipe: linked,
   );
 }
+
+/// A number on its own, and not that of "00 flour".
+final _numberInText = RegExp(
+  r'(?:^|[\s(~])(?:[1-9]|0?\.\d|[\u00BC-\u00BE\u2150-\u215E])',
+);
 
 /// Gives the amount, or null for none and for one this app cannot read.
 Quantity? _mapQuantity(Fraction? from, Fraction? to, String? unitCode) {
