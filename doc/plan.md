@@ -4,13 +4,14 @@ A Flutter app for iPhone and Android, beside the web app. Why there is one: [ADR
 
 ## What is built
 
-Slices 1 to 6 of epic A:
+Epic A, and slice 1 of epic B:
 
 - An app that starts on both phones, with its checks, builds and licence permission.
 - The look, the five tabs with an empty screen each, and the shared controls in `lib/ui`, shown together on a gallery page that release builds do not have.
 - In the server: `/api` accepts the app's sign-in, and `GET /api/server` says what a server is.
 - Connect, sign in and switch: a server's address, sign-in on its own page, the list of servers and kitchens, sign-out, and what is said when a sign-in has ended or an update is needed ([decision 0016](decisions/0016-signing-in-to-a-server.md)).
 - [The API client](architecture.md#the-api-client), generated for the operations the app uses.
+- [The Kitchen engine](architecture.md#the-kitchen-engine) in Dart, which passes the golden rows of the parts it has. No screen uses it yet.
 
 [The architecture](architecture.md)'s rules, with checks for some of them. Not built: the rest.
 
@@ -33,7 +34,7 @@ Admin has no link. An admin uses the web app.
 1. iOS and Android both, from the start.
 2. Kung Food's look, with each phone's own behaviour.
 3. Offline: read everything; list, pantry, cook log and shared links are changed offline and sent later; a recipe edit is a draft until online.
-4. TestFlight and Google Play testing first, then both stores, with a licence exception for app stores in the first slice.
+4. TestFlight and Google Play testing first, then both stores, with a licence exception for app stores in the first slice. Decided on 1 January 2027: all of it after the rest of the app is built and the owner has tried it.
 5. The Flutter version is pinned with FVM.
 6. The first store release has the screens in the table above. Reading shared cookbooks in the app comes later.
 7. Sharing shows a small sheet and leaves the person in the app they were in.
@@ -119,7 +120,7 @@ How the code is built (layers, data, Riverpod, tests): [architecture](architectu
 
 - **One Flutter project**, this repository. `.fvmrc` pins an exact stable version. Every command is `fvm flutter` or `fvm dart`, in `checks.sh`, CI and docs. `.fvm/` is not committed.
 - **New Flutter rules to start on, not migrate to:** `material_ui` and `cupertino_ui` (the built-in libraries are deprecated from 3.50), Swift Package Manager (CocoaPods is being retired), the iOS scene lifecycle. A plugin that needs CocoaPods is not used. Lowest versions: iOS 17 and Android 10 unless a slice shows a reason.
-- **A third Kitchen port.** Scaling and units must work offline, so `lib/kitchen` ports the engine to Dart and passes the shared golden fixtures. C# stays the authority (hard rule 8, which gains the word Dart).
+- **A third Kitchen port.** Scaling and units must work offline, so `lib/kitchen` is the engine in Dart and passes the shared golden fixtures. C# stays the authority (hard rule 8).
 - **A generated client** from the server's `openapi.json`, committed and checked for staleness, as for the web app. `swagger_parser` writes it on `package:http`, from a rewritten copy that holds only the operations the app uses ([decision 0013](decisions/0013-the-api-client-is-generated.md)).
 - **Checks are in `checks.sh`**: `check` (format, analyze, tests, generated files up to date) and `android` on Linux, `ios` on macOS. CI runs all three on every pull request, or `check` alone when only documents changed.
 - **Tests** ([hard rule 2](https://github.com/Kung-Food/kung-food/blob/main/CLAUDE.md#hard-rules)): golden fixtures for the maths; the queue and sync on a real database in memory; widget tests on answers shaped by the API document; a few journeys on an emulator against the real system started by Aspire.
@@ -128,10 +129,10 @@ How the code is built (layers, data, Riverpod, tests): [architecture](architectu
 
 ### Files from the server
 
-`server_files/` holds copies of files the server repository owns, under the paths they have there: the colours (`theme.css`), the drawn covers with their examples, and the API document (`src/web/openapi.json`). The Kitchen's golden fixtures come with the slice that needs them.
+`server_files/` holds copies of files the server repository owns, under the paths they have there: the colours (`theme.css`), the drawn covers with their examples, the API document (`src/web/openapi.json`) and the Kitchen's golden fixtures (`src/fixtures/kitchen`). The fixtures are copied as a whole folder, so a table that is new in a release comes along.
 
 1. All are from one server release, whose tag is in `server_files/RELEASE`.
-2. `checks.sh check` downloads that release's files and fails when a copy differs.
+2. `checks.sh check` downloads that release's files and fails when a copy differs, or a golden fixture of the release is missing or one is extra.
 3. Moving to a newer release is a pull request of its own: `./checks.sh copy-server-files <tag>`, `./checks.sh generate`, fix what breaks.
 
 ## Licence
@@ -150,7 +151,6 @@ One pull request each. A slice gets its own issue, with scenarios, when it start
 4. **Server: what this server is.** `GET /api/server` and the API level. The check for breaking changes is ready and off until the first store release.
 5. **The Dart client.** Generated, with the problem answers typed as in the web app.
 6. **Connect, sign in, switch.** Add a server, sign in, choose a kitchen, a second server, sign out.
-7. **Test builds.** A workflow that sends a signed build to TestFlight and Play testing.
 
 ### B. The kitchen on a phone, offline ([epic 2](https://github.com/Kung-Food/mobile/issues/2))
 
@@ -183,20 +183,21 @@ One pull request each. A slice gets its own issue, with scenarios, when it start
 
 ### E. In the stores ([epic 5](https://github.com/Kung-Food/mobile/issues/5))
 
-1. **Ready for review.** Delete account starts in the app and finishes on the server's own page, a privacy page, what is sent to an AI provider said before the first photo, screen reader and large text pass.
-2. **A demo server** Apple and Google can sign in to, with invented recipes, reset daily.
-3. **App Store and Google Play release**, both listings, the breaking change check on.
-4. **Docs.** "The mobile app" on the documentation site, and links to the stores.
+1. **Test builds.** A workflow that sends a signed build to TestFlight and Play testing.
+2. **Ready for review.** Delete account starts in the app and finishes on the server's own page, a privacy page, what is sent to an AI provider said before the first photo, screen reader and large text pass.
+3. **A demo server** Apple and Google can sign in to, with invented recipes, reset daily.
+4. **App Store and Google Play release**, both listings, the breaking change check on.
+5. **Docs.** "The mobile app" on the documentation site, and links to the stores.
 
 ## Order
 
-A first, in order, except that 3 and 4 can go beside 1 and 2. In B, 1 to 4 come first; the rest in any order. C1 needs B3, and C2 and C3 need C1. C can start before B is finished, and is worth doing early: sharing is the main reason for the app. D needs B5, B8 and B9. E is last.
+A first, in order, except that 3 and 4 can go beside 1 and 2. In B, 1 to 4 come first; the rest in any order. C1 needs B3, and C2 and C3 need C1. C can start before B is finished, and is worth doing early: sharing is the main reason for the app. D needs B5, B8 and B9. E is last, once the owner has tried the whole app.
 
 ## What only the owner can do
 
-1. Join the Apple Developer Program and open a Google Play Console account. Needed by A7.
-2. Find 12 people for Google Play. A personal account made after 13 November 2023 must run a closed test with 12 testers for 14 days in a row before it may publish. Start in A7, not in E.
-3. Pay for a small demo server, or offer the hosted one. Needed by E2.
+1. Join the Apple Developer Program and open a Google Play Console account. Needed by E1.
+2. Find 12 people for Google Play. A personal account made after 13 November 2023 must run a closed test with 12 testers for 14 days in a row before it may publish. Start in E1.
+3. Pay for a small demo server, or offer the hosted one. Needed by E3.
 
 ## Behaviour
 
@@ -213,6 +214,6 @@ A first, in order, except that 3 and 4 can go beside 1 and 2. In B, 1 to 4 come 
 
 ## Open questions
 
-1. Does Google sign-in on a server's page bring Apple's rule 4.8 (another private way to sign in) to the app? A passkey may satisfy it. Ask in E1; the demo server can leave Google off.
+1. Does Google sign-in on a server's page bring Apple's rule 4.8 (another private way to sign in) to the app? A passkey may satisfy it. Ask in E2; the demo server can leave Google off.
 2. Does `cupertino_ui` follow the current iOS look closely enough for date pickers and menus? Bars and sheets are our own. Look in the first slice that needs one, on a real phone.
 3. How much space does a large household take on the phone? Measure in B3 with the generated household ([ADR 0192](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0192-a-large-household-generated-on-request.md)).

@@ -24,7 +24,25 @@ list_server_files() {
   (cd server_files && find . -type f ! -name RELEASE ! -name '.*' | sed 's|^\./||' | sort)
 }
 
-download_server_files() { # <tag> <folder>
+# Copied whole, so that a table new in a release comes along and one that is gone goes.
+whole_server_folder=src/fixtures/kitchen
+
+list_release_folder() { # <tag> <folder> <output>
+  local work auth=()
+  mkdir -p .dart_tool
+  work=$(mktemp -d .dart_tool/release_list.XXXXXX)
+  scratch+=("$work")
+  if [ -n "${GITHUB_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $GITHUB_TOKEN"); fi
+  # ${auth[@]+...}: bash 3.2 takes an empty array for an unset one.
+  if ! curl -fsSL --retry 2 ${auth[@]+"${auth[@]}"} -o "$work/answer.json" \
+    "https://api.github.com/repos/Kung-Food/kung-food/git/trees/$1?recursive=1"; then
+    echo "Could not list the files of release $1. Check the connection and the tag." >&2
+    return 1
+  fi
+  fvm dart tool/list_tagged_folder.dart "$work/answer.json" "$2" "$3"
+}
+
+download_server_files() { # <tag> <folder> <list of paths>
   local path
   while IFS= read -r path; do
     mkdir -p "$2/$(dirname "$path")"
@@ -32,7 +50,7 @@ download_server_files() { # <tag> <folder>
       echo "Could not download $path of release $1. Check the connection and the tag." >&2
       return 1
     fi
-  done < <(list_server_files)
+  done <"$3"
 }
 
 copy_server_files() { # <tag>
@@ -40,9 +58,12 @@ copy_server_files() { # <tag>
   mkdir -p .dart_tool
   holder=$(mktemp -d .dart_tool/server_files.XXXXXX)
   scratch+=("$holder")
+  list_release_folder "$1" "$whole_server_folder" "$holder/whole"
+  { list_server_files | grep -v "^$whole_server_folder/"; cat "$holder/whole"; } >"$holder/paths"
   # A whole new folder first, so that a failure leaves the old one as it was.
   cp -R server_files "$holder/new"
-  download_server_files "$1" "$holder/new"
+  rm -rf "$holder/new/$whole_server_folder"
+  download_server_files "$1" "$holder/new" "$holder/paths"
   printf '%s\n' "$1" >"$holder/new/RELEASE"
   mv server_files "$holder/old"
   if ! mv "$holder/new" server_files; then
@@ -56,13 +77,30 @@ check_server_files() {
   folder=$(mktemp -d)
   scratch+=("$folder")
   tag=$(cat server_files/RELEASE)
-  download_server_files "$tag" "$folder"
+  list_release_folder "$tag" "$whole_server_folder" "$folder/.whole"
+  list_server_files >"$folder/.local"
+  while IFS= read -r path; do
+    if [ ! -e "server_files/$path" ]; then
+      echo "server_files/$path is in release $tag and not here. Run ./checks.sh copy-server-files $tag" >&2
+      differs=1
+    fi
+  done <"$folder/.whole"
+  : >"$folder/.paths"
+  while IFS= read -r path; do
+    if [[ $path == "$whole_server_folder"/* ]] && ! grep -qxF "$path" "$folder/.whole"; then
+      echo "server_files/$path is not in release $tag. Run ./checks.sh copy-server-files $tag" >&2
+      differs=1
+    else
+      printf '%s\n' "$path" >>"$folder/.paths"
+    fi
+  done <"$folder/.local"
+  download_server_files "$tag" "$folder" "$folder/.paths"
   while IFS= read -r path; do
     if ! cmp -s "$folder/$path" "server_files/$path"; then
       echo "server_files/$path differs from release $tag. Run ./checks.sh copy-server-files $tag" >&2
       differs=1
     fi
-  done < <(list_server_files)
+  done <"$folder/.paths"
   return $differs
 }
 
