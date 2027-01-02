@@ -218,4 +218,4 @@ A first, in order, except that 3 and 4 can go beside 1 and 2. In B, 1 to 4 come 
 
 1. Does Google sign-in on a server's page bring Apple's rule 4.8 (another private way to sign in) to the app? A passkey may satisfy it. Ask in E2; the demo server can leave Google off.
 2. Does `cupertino_ui` follow the current iOS look closely enough for date pickers and menus? Bars and sheets are our own. Look in the first slice that needs one, on a real phone.
-3. How much space does a large household take on the phone? Measure in B3 with the generated household ([ADR 0192](https://github.com/Kung-Food/kung-food/blob/main/doc/decisions/0192-a-large-household-generated-on-request.md)).
+3. How much space does a large household take on the phone? 3,000 invented recipes took 34 MB with photos of about 4 KB each. Measure it with real photos, which are larger.
